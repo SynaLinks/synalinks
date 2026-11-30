@@ -4,7 +4,6 @@
 
 import copy
 import math
-import random
 
 import docstring_parser
 import numpy as np
@@ -14,6 +13,7 @@ from synalinks.src.backend import DataModel
 from synalinks.src.backend import Trainable
 from synalinks.src.backend.common import numpy as np_backend
 from synalinks.src.backend.common.json_utils import out_mask_json
+from synalinks.src.backend.config import python_rng
 from synalinks.src.initializers import Empty
 from synalinks.src.metrics import Metric
 from synalinks.src.modules import Module
@@ -345,7 +345,7 @@ class Optimizer(SynalinksSaveable):
     ):
         best_candidates = trainable_variable.get("best_candidates")
         if len(best_candidates) > 0:
-            selected_candidate = random.choice(best_candidates)
+            selected_candidate = python_rng.choice(best_candidates)
             return selected_candidate
         return None
 
@@ -496,7 +496,7 @@ class Optimizer(SynalinksSaveable):
             if epoch == 0:
                 seed_candidates = trainable_variable.get("seed_candidates")
                 if len(seed_candidates) > 0:
-                    seed_candidate = random.choice(seed_candidates)
+                    seed_candidate = python_rng.choice(seed_candidates)
                     trainable_variable.update(
                         {
                             **seed_candidate,
@@ -504,7 +504,7 @@ class Optimizer(SynalinksSaveable):
                     )
             else:
                 if len(best_candidates) > 0:
-                    best_candidate = random.choice(best_candidates)
+                    best_candidate = python_rng.choice(best_candidates)
                     best_candidate = out_mask_json(
                         best_candidate,
                         mask=CANDIDATE_METADATA_KEYS,
@@ -517,7 +517,7 @@ class Optimizer(SynalinksSaveable):
                 else:
                     seed_candidates = trainable_variable.get("seed_candidates")
                     if len(seed_candidates) > 0:
-                        seed_candidate = random.choice(seed_candidates)
+                        seed_candidate = python_rng.choice(seed_candidates)
                         trainable_variable.update(
                             {
                                 **seed_candidate,
