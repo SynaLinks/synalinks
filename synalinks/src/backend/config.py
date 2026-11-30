@@ -234,8 +234,12 @@ def set_epsilon(value):
 def set_seed(value):
     """Set the value of the random seed for reproductability.
 
+    Seeds `numpy.random` and synalinks' own generator, not Python's global
+    `random`: OpenTelemetry draws trace and span ids from that one. Code that
+    needs the global `random` seeded seeds it itself.
+
     Args:
-        value (float): The new value of epsilon.
+        value (int): The new seed.
     """
     global _RANDOM_SEED
     _RANDOM_SEED = value
