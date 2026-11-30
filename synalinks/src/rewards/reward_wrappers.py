@@ -14,6 +14,7 @@ from synalinks.src.rewards.reward import Reward
 from synalinks.src.rewards.reward import check_async_reward_fn
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils.python_utils import accepts_argument
+from synalinks.src.utils.python_utils import docstring_summary
 
 
 @synalinks_export("synalinks.rewards.RewardFunctionWrapper")
@@ -95,6 +96,8 @@ class RewardFunctionWrapper(Reward):
         )
         check_async_reward_fn(fn, self.__class__.__name__)
         self.fn = fn
+        if type(self) is RewardFunctionWrapper:
+            self.description = docstring_summary(fn)
         self._fn_kwargs = kwargs
 
     async def call(self, y_true, y_pred, x=None):
@@ -271,6 +274,8 @@ class ProgramAsJudge(Reward):
             out_mask_pattern=out_mask_pattern,
         )
         self.program = program
+        if type(self) is ProgramAsJudge:
+            self.description = program.description
         for name in (in_mask or []) + (out_mask or []):
             if not name.startswith(("input_", "output_", "gold_")):
                 warnings.warn(

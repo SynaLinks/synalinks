@@ -13,6 +13,7 @@ from synalinks.src.metrics.metric import apply_masks
 from synalinks.src.metrics.metric import mask_data_models
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils.python_utils import accepts_argument
+from synalinks.src.utils.python_utils import docstring_summary
 
 
 def reduce_to_samplewise_values(values, reduce_fn):
@@ -296,6 +297,8 @@ class MeanMetricWrapper(Mean):
         )
         self._fn = fn
         self._fn_kwargs = kwargs
+        if type(self) is MeanMetricWrapper:
+            self.description = docstring_summary(fn)
 
     async def update_state(self, y_true, y_pred, x=None):
         masks = {

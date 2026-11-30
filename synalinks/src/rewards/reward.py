@@ -12,6 +12,7 @@ from synalinks.src.metrics.metric import mask_data_models
 from synalinks.src.saving.synalinks_saveable import SynalinksSaveable
 from synalinks.src.utils.naming import auto_name
 from synalinks.src.utils.python_utils import accepts_argument
+from synalinks.src.utils.python_utils import docstring_summary
 
 
 @synalinks_export(["synalinks.Reward", "synalinks.rewards.Reward"])
@@ -60,6 +61,7 @@ class Reward(SynalinksSaveable):
         out_mask_pattern=None,
     ):
         self.name = name or auto_name(self.__class__.__name__)
+        self.description = docstring_summary(self)
         self.reduction = standardize_reduction(reduction)
         self.in_mask = in_mask
         self.out_mask = out_mask

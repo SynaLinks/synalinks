@@ -9,6 +9,7 @@ from synalinks.src import tree
 from synalinks.src.api_export import synalinks_export
 from synalinks.src.saving.synalinks_saveable import SynalinksSaveable
 from synalinks.src.utils.naming import auto_name
+from synalinks.src.utils.python_utils import docstring_summary
 from synalinks.src.utils.tracking import Tracker
 
 
@@ -60,6 +61,7 @@ class Metric(SynalinksSaveable):
         out_mask_pattern=None,
     ):
         self.name = name or auto_name(self.__class__.__name__)
+        self.description = docstring_summary(self)
         self._metrics = []
         self._variables = []
         self.in_mask = in_mask

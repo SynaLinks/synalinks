@@ -7,6 +7,7 @@ from synalinks.src.rewards.reward import check_async_reward_fn
 from synalinks.src.rewards.reward import reduce_values
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils.python_utils import accepts_argument
+from synalinks.src.utils.python_utils import docstring_summary
 
 
 @synalinks_export(["synalinks.BatchReward", "synalinks.rewards.BatchReward"])
@@ -150,6 +151,8 @@ class BatchRewardFunctionWrapper(BatchReward):
         )
         check_async_reward_fn(fn, self.__class__.__name__)
         self.fn = fn
+        if type(self) is BatchRewardFunctionWrapper:
+            self.description = docstring_summary(fn)
         self._fn_kwargs = kwargs
 
     async def call(self, y_true, y_pred, x=None):

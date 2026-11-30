@@ -1,9 +1,18 @@
 # License Apache 2.0: (c) 2025-2026 Yoan Sallami (Synalinks Team)
 
 import inspect
+from unittest.mock import AsyncMock
 
 import synalinks
 from synalinks.src import testing
+
+
+async def my_reward(y_true, y_pred):
+    """My own reward summary.
+
+    Longer explanation.
+    """
+    return 1.0
 
 
 class DocstringSummaryTest(testing.TestCase):
@@ -17,3 +26,35 @@ class DocstringSummaryTest(testing.TestCase):
                 with self.subTest(name=f"{namespace.__name__}.{name}"):
                     self.assertTrue(lines[0].endswith("."), lines[0])
                     self.assertFalse("".join(lines[1:2]).strip(), lines[1:2])
+
+    def test_description_is_docstring_first_line(self):
+        for namespace in (synalinks.rewards, synalinks.metrics):
+            for name, obj in vars(namespace).items():
+                if not inspect.isclass(obj):
+                    continue
+                try:
+                    instance = obj()
+                except (TypeError, ValueError):
+                    continue  # Needs constructor arguments (fn, language_model...).
+                with self.subTest(name=f"{namespace.__name__}.{name}"):
+                    first_line = inspect.getdoc(obj).split("\n")[0]
+                    self.assertEqual(instance.description, first_line)
+
+    def test_wrapped_function_gives_the_description(self):
+        for wrapper in (
+            synalinks.rewards.RewardFunctionWrapper,
+            synalinks.rewards.BatchRewardFunctionWrapper,
+            synalinks.metrics.MeanMetricWrapper,
+        ):
+            with self.subTest(wrapper=wrapper.__name__):
+                self.assertEqual(wrapper(my_reward).description, "My own reward summary.")
+        self.assertEqual(
+            synalinks.rewards.ExactMatch().description,
+            inspect.getdoc(synalinks.rewards.ExactMatch).split("\n")[0],
+        )
+
+    def test_program_as_judge_takes_the_program_description(self):
+        program = AsyncMock()
+        program.description = "Grades answers against the gold label."
+        judge = synalinks.rewards.ProgramAsJudge(program=program)
+        self.assertEqual(judge.description, "Grades answers against the gold label.")
