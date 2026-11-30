@@ -15,6 +15,16 @@ async def my_reward(y_true, y_pred):
     return 1.0
 
 
+@synalinks.saving.register_synalinks_serializable()
+async def calculate(expression: str):
+    """Evaluate an arithmetic expression.
+
+    Args:
+        expression (str): The expression to evaluate.
+    """
+    return {"result": None}
+
+
 class DocstringSummaryTest(testing.TestCase):
     def test_reward_and_metric_summaries_are_one_full_line(self):
         """The summary line is the user-facing description: one complete line."""
@@ -74,3 +84,33 @@ class DocstringSummaryTest(testing.TestCase):
                     config = instance.get_config()
                     self.assertEqual(config["description"], "Custom.")
                     self.assertEqual(obj.from_config(config).description, "Custom.")
+
+    def test_description_round_trips_for_classes_with_arguments(self):
+        lm = synalinks.LanguageModel(model="ollama/mistral")
+        rewards, metrics = synalinks.rewards, synalinks.metrics
+        for build in (
+            lambda **kw: rewards.LMAsJudge(language_model=lm, **kw),
+            lambda **kw: rewards.AgentAsJudge(
+                language_model=lm, tools=[synalinks.Tool(calculate)], **kw
+            ),
+            lambda **kw: rewards.RLMAsJudge(language_model=lm, **kw),
+            lambda **kw: rewards.DeepAgentAsJudge(language_model=lm, **kw),
+            lambda **kw: rewards.RubricsAsJudge(
+                language_model=lm, rubrics=["bias"], **kw
+            ),
+            lambda **kw: rewards.Toxicity(language_model=lm, **kw),
+            lambda **kw: rewards.ComposableReward(rewards=[rewards.ExactMatch()], **kw),
+            lambda **kw: rewards.RewardFunctionWrapper(rewards.exact_match, **kw),
+            lambda **kw: metrics.MeanMetricWrapper(rewards.exact_match, **kw),
+            lambda **kw: metrics.PassAtK(reward=rewards.ExactMatch(), **kw),
+        ):
+            instance = build(description="Custom.")
+            with self.subTest(name=type(instance).__name__):
+                first_line = inspect.getdoc(type(instance)).split("\n")[0]
+                if type(instance) not in (
+                    rewards.RewardFunctionWrapper,
+                    metrics.MeanMetricWrapper,
+                ):
+                    self.assertEqual(build().description, first_line)
+                restored = type(instance).from_config(instance.get_config())
+                self.assertEqual(restored.description, "Custom.")
