@@ -256,7 +256,7 @@ class DeepAgentAsJudgeProgram(Program):
     ]
 )
 class DeepAgentAsJudge(ProgramAsJudge):
-    """Evaluate the output of a program using a `DeepAgent`.
+    """Coding-agent judge in a sandbox; use to run tests or apply predicted patches.
 
     The judge is a coding agent working in a sandboxed, copy-on-write copy
     of `workdir`, with `read_file`, `list_files`, `search_files`,
@@ -422,6 +422,7 @@ class DeepAgentAsJudge(ProgramAsJudge):
         reset_sandbox=None,
         reduction="mean",
         name="deep_agent_as_judge",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -453,4 +454,5 @@ class DeepAgentAsJudge(ProgramAsJudge):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )

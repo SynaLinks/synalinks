@@ -338,7 +338,7 @@ class RLMAsJudgeProgram(Program):
     ]
 )
 class RLMAsJudge(ProgramAsJudge):
-    """Evaluate the output of a program using a `RecursiveLanguageModelAgent`.
+    """Python-writing judge; use for outputs too large for one LM context window.
 
     Where `AgentAsJudge` calls a fixed set of tools, this judge writes Python
     in a persistent sandbox: the gold reference and the prediction are bound
@@ -514,6 +514,7 @@ class RLMAsJudge(ProgramAsJudge):
         sandbox_type=None,
         reduction="mean",
         name="rlm_as_judge",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -548,4 +549,5 @@ class RLMAsJudge(ProgramAsJudge):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )

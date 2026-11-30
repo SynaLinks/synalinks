@@ -10,11 +10,18 @@ import marshal
 import os
 import types as python_types
 
+import docstring_parser
+
 
 def default(method):
     """Decorates a method to detect overrides in subclasses."""
     method._is_default = True
     return method
+
+
+def docstring_summary(obj):
+    """Return the first line of `obj`'s docstring, or `""` without one."""
+    return docstring_parser.parse(obj.__doc__ or "").short_description or ""
 
 
 def is_default(method):

@@ -6,8 +6,7 @@ from synalinks.src.rewards.reward_wrappers import RewardFunctionWrapper
 
 @synalinks_export("synalinks.rewards.exact_match")
 async def exact_match(y_true, y_pred):
-    """
-    Computes the exact match between `y_true` and `y_pred`.
+    """1.0 on exact match; use for closed answers (labels, numbers), not free text.
 
     If their values are equal, it returns a reward of 1.0; otherwise, it returns 0.0.
 
@@ -33,7 +32,7 @@ async def exact_match(y_true, y_pred):
     ]
 )
 class ExactMatch(RewardFunctionWrapper):
-    """Computes the exact match between `y_true` and `y_pred`.
+    """1.0 on exact match; use for closed answers (labels, numbers), not free text.
 
     Example:
 
@@ -57,6 +56,7 @@ class ExactMatch(RewardFunctionWrapper):
     def __init__(
         self,
         name="exact_match",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -69,11 +69,13 @@ class ExactMatch(RewardFunctionWrapper):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
 
     def get_config(self):
         return {
             "name": self.name,
+            "description": self.description,
             "in_mask": self.in_mask,
             "out_mask": self.out_mask,
             "in_mask_pattern": self.in_mask_pattern,

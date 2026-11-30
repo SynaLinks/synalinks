@@ -11,7 +11,7 @@ from synalinks.src.saving import serialization_lib
 
 @synalinks_export("synalinks.metrics.CosineSimilarity")
 class CosineSimilarity(MeanMetricWrapper):
-    """Computes the cosine similarity between the labels and predictions.
+    """Embedding similarity; use for free-form text, not exact or numeric answers.
 
     Formula:
 
@@ -51,6 +51,7 @@ class CosineSimilarity(MeanMetricWrapper):
     def __init__(
         self,
         name="cosine_similarity",
+        description=None,
         axis=-1,
         embedding_model=None,
         in_mask=None,
@@ -65,6 +66,7 @@ class CosineSimilarity(MeanMetricWrapper):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self.axis = axis
         self.embedding_model = _get_em(embedding_model)
@@ -74,6 +76,7 @@ class CosineSimilarity(MeanMetricWrapper):
         config = {
             "axis": self.axis,
             "name": self.name,
+            "description": self.description,
             "in_mask": self.in_mask,
             "out_mask": self.out_mask,
             "in_mask_pattern": self.in_mask_pattern,

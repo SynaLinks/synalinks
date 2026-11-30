@@ -182,8 +182,8 @@ class ModelOperationalMetric(Metric):
     _tracked_suffixes = ()
     direction = "down"
 
-    def __init__(self, name=None):
-        super().__init__(name=name)
+    def __init__(self, name=None, description=None):
+        super().__init__(name=name, description=description)
         self._models = []
         self._baselines = {suffix: 0 for suffix in self._tracked_suffixes}
         self._wall_baseline = 0.0
@@ -229,4 +229,4 @@ class ModelOperationalMetric(Metric):
         raise NotImplementedError
 
     def get_config(self):
-        return {"name": self.name}
+        return {"name": self.name, "description": self.description}

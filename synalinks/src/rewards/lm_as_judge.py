@@ -122,7 +122,7 @@ class LMAsJudgeProgram(Program):
     ]
 )
 class LMAsJudge(ProgramAsJudge):
-    """Evaluate the output of a program using a `LanguageModel`.
+    """LM grades the output; use for open-ended answers, not ones a rule can check.
 
     Example:
 
@@ -175,6 +175,7 @@ class LMAsJudge(ProgramAsJudge):
         score_type=None,
         reduction="mean",
         name="lm_as_judge",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -195,4 +196,5 @@ class LMAsJudge(ProgramAsJudge):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )

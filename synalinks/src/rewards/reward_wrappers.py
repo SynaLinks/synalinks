@@ -14,11 +14,12 @@ from synalinks.src.rewards.reward import Reward
 from synalinks.src.rewards.reward import check_async_reward_fn
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils.python_utils import accepts_argument
+from synalinks.src.utils.python_utils import docstring_summary
 
 
 @synalinks_export("synalinks.rewards.RewardFunctionWrapper")
 class RewardFunctionWrapper(Reward):
-    """Wrap a stateless function into a `Reward`.
+    """Wrap a per-sample function as a Reward; bare functions in compile need none.
 
     You can use this to quickly build a reward from a function. The function needs
     to have the signature `fn(y_true, y_pred)` (add an `x` argument to also get
@@ -79,6 +80,7 @@ class RewardFunctionWrapper(Reward):
         fn,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -92,9 +94,12 @@ class RewardFunctionWrapper(Reward):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         check_async_reward_fn(fn, self.__class__.__name__)
         self.fn = fn
+        if description is None and type(self) is RewardFunctionWrapper:
+            self.description = docstring_summary(fn)
         self._fn_kwargs = kwargs
 
     async def call(self, y_true, y_pred, x=None):
@@ -177,7 +182,7 @@ async def judge_inputs(y_true, y_pred, x=None):
     ]
 )
 class ProgramAsJudge(Reward):
-    """Wrap a `Program` into a `Reward`.
+    """Use a Program as judge; for grading flows the built-in judges cannot express.
 
     You can use this to create advanced reward functions that use a Synalinks
     `Program`. The program returns a data model with a `reward` field, and
@@ -257,6 +262,7 @@ class ProgramAsJudge(Reward):
         program,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -269,8 +275,11 @@ class ProgramAsJudge(Reward):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self.program = program
+        if description is None and type(self) is ProgramAsJudge:
+            self.description = program.description
         for name in (in_mask or []) + (out_mask or []):
             if not name.startswith(("input_", "output_", "gold_")):
                 warnings.warn(

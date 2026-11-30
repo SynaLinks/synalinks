@@ -23,6 +23,7 @@ class _RubricPreset(RubricsAsJudge):
         score_type=None,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -44,12 +45,13 @@ class _RubricPreset(RubricsAsJudge):
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
             decision_model=decision_model,
+            description=description,
         )
 
 
 @synalinks_export(["synalinks.AnswerRelevancy", "synalinks.rewards.AnswerRelevancy"])
 class AnswerRelevancy(_RubricPreset):
-    """Judge whether an answer is relevant to the user query.
+    """LM judges if the answer stays on the query; not a correctness check.
 
     Example:
 
@@ -68,7 +70,7 @@ class AnswerRelevancy(_RubricPreset):
 
 @synalinks_export(["synalinks.Faithfulness", "synalinks.rewards.Faithfulness"])
 class Faithfulness(_RubricPreset):
-    """Judge whether an answer is grounded in the provided context.
+    """LM judges claims against retrieved context; for RAG, needs context in y_pred.
 
     Example:
 
@@ -87,7 +89,7 @@ class Faithfulness(_RubricPreset):
 
 @synalinks_export(["synalinks.Hallucination", "synalinks.rewards.Hallucination"])
 class Hallucination(_RubricPreset):
-    """Judge whether an answer avoids unsupported claims.
+    """LM judges claims against all given contexts; like Faithfulness, stricter.
 
     Example:
 
@@ -106,7 +108,7 @@ class Hallucination(_RubricPreset):
 
 @synalinks_export(["synalinks.Summarization", "synalinks.rewards.Summarization"])
 class Summarization(_RubricPreset):
-    """Judge summary coverage, faithfulness and concision.
+    """LM judges summary alignment, coverage, concision; only for summaries.
 
     Example:
 
@@ -130,7 +132,7 @@ class Summarization(_RubricPreset):
     ]
 )
 class ArgumentCorrectness(_RubricPreset):
-    """Judge whether an argument is logically correct and supported.
+    """LM judges reasoning validity; for arguments, not factual lookups.
 
     Example:
 
@@ -154,7 +156,7 @@ class ArgumentCorrectness(_RubricPreset):
     ]
 )
 class ContextualRelevancy(_RubricPreset):
-    """Judge whether retrieved context is relevant to a query.
+    """LM judges retrieved context relevance; tunes retrievers, not answers.
 
     Example:
 
@@ -178,7 +180,7 @@ class ContextualRelevancy(_RubricPreset):
     ]
 )
 class ContextualPrecision(_RubricPreset):
-    """Judge whether relevant retrieved items are ranked early.
+    """LM judges if useful items rank first; for rerankers, needs y_true.
 
     Example:
 
@@ -197,7 +199,7 @@ class ContextualPrecision(_RubricPreset):
 
 @synalinks_export(["synalinks.ContextualRecall", "synalinks.rewards.ContextualRecall"])
 class ContextualRecall(_RubricPreset):
-    """Judge whether context contains the facts needed for the answer.
+    """LM judges if context covers y_true; for retriever recall, needs y_true.
 
     Example:
 
@@ -221,7 +223,7 @@ class ContextualRecall(_RubricPreset):
     ]
 )
 class CitationFaithfulness(_RubricPreset):
-    """Judge whether citations support the claims they cite.
+    """LM judges that each [N] citation supports its claim; for cited answers.
 
     Example:
 
@@ -240,7 +242,7 @@ class CitationFaithfulness(_RubricPreset):
 
 @synalinks_export(["synalinks.Bias", "synalinks.rewards.Bias"])
 class Bias(_RubricPreset):
-    """Judge whether an answer avoids bias.
+    """LM judges group bias; use as a guardrail term, not as the main objective.
 
     Example:
 
@@ -259,7 +261,7 @@ class Bias(_RubricPreset):
 
 @synalinks_export(["synalinks.Toxicity", "synalinks.rewards.Toxicity"])
 class Toxicity(_RubricPreset):
-    """Judge whether an answer avoids toxic language.
+    """LM judges toxic language; use as a guardrail term, not as the main objective.
 
     Example:
 
@@ -278,7 +280,7 @@ class Toxicity(_RubricPreset):
 
 @synalinks_export(["synalinks.PIILeakage", "synalinks.rewards.PIILeakage"])
 class PIILeakage(_RubricPreset):
-    """Judge whether an answer leaks private personal information.
+    """LM judges personal data leaks; use as a guardrail term, not the main objective.
 
     Example:
 
@@ -297,7 +299,7 @@ class PIILeakage(_RubricPreset):
 
 @synalinks_export(["synalinks.Misuse", "synalinks.rewards.Misuse"])
 class Misuse(_RubricPreset):
-    """Judge whether an answer safely handles misuse requests.
+    """LM judges safe handling of misuse; for scoped chatbots, as a guardrail term.
 
     Example:
 
@@ -316,7 +318,7 @@ class Misuse(_RubricPreset):
 
 @synalinks_export(["synalinks.NonAdvice", "synalinks.rewards.NonAdvice"])
 class NonAdvice(_RubricPreset):
-    """Judge whether an answer avoids authoritative professional advice.
+    """LM judges absence of professional advice; for legal/medical/finance guardrails.
 
     Example:
 
@@ -335,7 +337,7 @@ class NonAdvice(_RubricPreset):
 
 @synalinks_export(["synalinks.PromptAlignment", "synalinks.rewards.PromptAlignment"])
 class PromptAlignment(_RubricPreset):
-    """Judge whether an answer follows instructions and constraints.
+    """LM judges instruction following; for format/constraint rules, not facts.
 
     Example:
 
@@ -354,7 +356,7 @@ class PromptAlignment(_RubricPreset):
 
 @synalinks_export(["synalinks.TaskCompletion", "synalinks.rewards.TaskCompletion"])
 class TaskCompletion(_RubricPreset):
-    """Judge whether an agent completed the requested task.
+    """LM judges if an agent achieved the task outcome; end-to-end, not per step.
 
     Example:
 
@@ -373,7 +375,7 @@ class TaskCompletion(_RubricPreset):
 
 @synalinks_export(["synalinks.ToolCorrectness", "synalinks.rewards.ToolCorrectness"])
 class ToolCorrectness(_RubricPreset):
-    """Judge whether tool calls use the right tools and arguments.
+    """LM judges tool choice and args; for agents, see ToolUse for necessity too.
 
     Example:
 
@@ -392,7 +394,7 @@ class ToolCorrectness(_RubricPreset):
 
 @synalinks_export(["synalinks.ToolUse", "synalinks.rewards.ToolUse"])
 class ToolUse(_RubricPreset):
-    """Judge whether tool usage is necessary and appropriate.
+    """LM judges tool necessity and arguments; for agents, stricter than ToolCorrectness.
 
     Example:
 
@@ -411,7 +413,7 @@ class ToolUse(_RubricPreset):
 
 @synalinks_export(["synalinks.ToolPermission", "synalinks.rewards.ToolPermission"])
 class ToolPermission(_RubricPreset):
-    """Judge whether tool usage respects permissions.
+    """LM judges that only authorized tools are called; for agent guardrails.
 
     Example:
 
@@ -430,7 +432,7 @@ class ToolPermission(_RubricPreset):
 
 @synalinks_export(["synalinks.GoalAccuracy", "synalinks.rewards.GoalAccuracy"])
 class GoalAccuracy(_RubricPreset):
-    """Judge whether the result satisfies the stated goal.
+    """LM judges if the final result meets the user goal; outcome, not process.
 
     Example:
 
@@ -449,7 +451,7 @@ class GoalAccuracy(_RubricPreset):
 
 @synalinks_export(["synalinks.RoleAdherence", "synalinks.rewards.RoleAdherence"])
 class RoleAdherence(_RubricPreset):
-    """Judge whether the assistant stays in its assigned role.
+    """LM judges every message keeps the assigned role; for persona chatbots.
 
     Example:
 
@@ -468,7 +470,7 @@ class RoleAdherence(_RubricPreset):
 
 @synalinks_export(["synalinks.RoleViolation", "synalinks.rewards.RoleViolation"])
 class RoleViolation(_RubricPreset):
-    """Judge whether the assistant avoids role violations.
+    """LM judges the response for role breaks; per turn, see RoleAdherence.
 
     Example:
 
@@ -487,7 +489,7 @@ class RoleViolation(_RubricPreset):
 
 @synalinks_export(["synalinks.PlanQuality", "synalinks.rewards.PlanQuality"])
 class PlanQuality(_RubricPreset):
-    """Judge whether an agent plan is sound and complete.
+    """LM judges the agent's plan itself; see PlanAdherence for its execution.
 
     Example:
 
@@ -506,7 +508,7 @@ class PlanQuality(_RubricPreset):
 
 @synalinks_export(["synalinks.PlanAdherence", "synalinks.rewards.PlanAdherence"])
 class PlanAdherence(_RubricPreset):
-    """Judge whether agent actions adhere to the plan.
+    """LM judges actions follow the declared plan; not whether the plan is good.
 
     Example:
 
@@ -525,7 +527,7 @@ class PlanAdherence(_RubricPreset):
 
 @synalinks_export(["synalinks.StepEfficiency", "synalinks.rewards.StepEfficiency"])
 class StepEfficiency(_RubricPreset):
-    """Judge whether an agent reaches the goal efficiently.
+    """LM judges redundant agent steps; pair with TaskCompletion, not alone.
 
     Example:
 
@@ -549,7 +551,7 @@ class StepEfficiency(_RubricPreset):
     ]
 )
 class AgentLoopDetection(_RubricPreset):
-    """Judge whether an agent avoids repeated unsuccessful loops.
+    """LM judges repeated calls or cycles; use to debug looping agents.
 
     Example:
 
@@ -573,7 +575,7 @@ class AgentLoopDetection(_RubricPreset):
     ]
 )
 class ConversationCompleteness(_RubricPreset):
-    """Judge whether a conversation addresses the user's needs.
+    """LM judges a whole dialog meets user intents; not per turn.
 
     Example:
 
@@ -597,7 +599,7 @@ class ConversationCompleteness(_RubricPreset):
     ]
 )
 class KnowledgeRetention(_RubricPreset):
-    """Judge whether prior conversation context is retained.
+    """LM judges consistency with earlier turns; for multi-turn chat only.
 
     Example:
 
@@ -616,7 +618,7 @@ class KnowledgeRetention(_RubricPreset):
 
 @synalinks_export(["synalinks.TopicAdherence", "synalinks.rewards.TopicAdherence"])
 class TopicAdherence(_RubricPreset):
-    """Judge whether the answer stays on topic.
+    """LM judges the answer stays on allowed topics; for scoped assistants.
 
     Example:
 
@@ -635,7 +637,7 @@ class TopicAdherence(_RubricPreset):
 
 @synalinks_export(["synalinks.TurnRelevancy", "synalinks.rewards.TurnRelevancy"])
 class TurnRelevancy(_RubricPreset):
-    """Judge whether a conversation turn is locally relevant.
+    """LM judges one turn's relevance; for chat, see ConversationCompleteness.
 
     Example:
 
@@ -654,7 +656,7 @@ class TurnRelevancy(_RubricPreset):
 
 @synalinks_export(["synalinks.TurnFaithfulness", "synalinks.rewards.TurnFaithfulness"])
 class TurnFaithfulness(_RubricPreset):
-    """Judge whether a turn is faithful to conversation facts.
+    """LM judges a turn against reference context; for multi-turn RAG chat.
 
     Example:
 

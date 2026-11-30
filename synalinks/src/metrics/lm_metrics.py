@@ -59,7 +59,7 @@ _TRACKED_SUFFIXES = (
     ]
 )
 class LMOperationalMetric(ModelOperationalMetric):
-    """Base class for `LanguageModel` runtime-counter metrics.
+    """LM counter metric base; subclass to add one, don't compile it directly.
 
     Subclasses set `_phase` to one of ``"inference"``, ``"reward"``, or
     ``"optimizer"`` to read from the corresponding counter set on each
@@ -91,7 +91,7 @@ class LMOperationalMetric(ModelOperationalMetric):
 
 @synalinks_export("synalinks.metrics.InputTokens")
 class InputTokens(LMOperationalMetric):
-    """Cumulated input (prompt) tokens consumed during this run.
+    """Prompt tokens; use to track prompt size, not to judge quality.
 
     Example:
 
@@ -104,8 +104,8 @@ class InputTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="input_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="input_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("prompt_tokens"))
@@ -113,7 +113,7 @@ class InputTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OutputTokens")
 class OutputTokens(LMOperationalMetric):
-    """Cumulated output (completion) tokens generated during this run.
+    """Completion tokens; use to track output length, not to judge quality.
 
     Example:
 
@@ -126,8 +126,8 @@ class OutputTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="output_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="output_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("completion_tokens"))
@@ -135,7 +135,7 @@ class OutputTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.TotalTokens")
 class TotalTokens(LMOperationalMetric):
-    """Cumulated total tokens (input + output) for this run.
+    """Total tokens; use to track token usage, not to judge quality.
 
     Example:
 
@@ -148,8 +148,8 @@ class TotalTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="total_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="total_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -157,7 +157,7 @@ class TotalTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgInputTokensPerCall")
 class AvgInputTokensPerCall(LMOperationalMetric):
-    """Average input tokens per LM call over this run.
+    """Prompt tokens per call; use to spot prompt bloat, not to judge quality.
 
     Example:
 
@@ -170,8 +170,8 @@ class AvgInputTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_input_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_input_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -182,7 +182,7 @@ class AvgInputTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOutputTokensPerCall")
 class AvgOutputTokensPerCall(LMOperationalMetric):
-    """Average output tokens per LM call over this run.
+    """Output tokens per call; use to spot verbosity, not to judge quality.
 
     Example:
 
@@ -195,8 +195,8 @@ class AvgOutputTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_output_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_output_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -207,7 +207,7 @@ class AvgOutputTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTotalTokensPerCall")
 class AvgTotalTokensPerCall(LMOperationalMetric):
-    """Average total tokens (input + output) per LM call over this run.
+    """Tokens per call; use to compare prompts, not to judge quality.
 
     Example:
 
@@ -220,8 +220,8 @@ class AvgTotalTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_total_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_total_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -232,7 +232,7 @@ class AvgTotalTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgCachedTokensPerCall")
 class AvgCachedTokensPerCall(LMOperationalMetric):
-    """Average cached prompt tokens per LM call over this run.
+    """Cached tokens per call; use to check caching, not to judge quality.
 
     Example:
 
@@ -247,8 +247,8 @@ class AvgCachedTokensPerCall(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="avg_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_cached_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -259,7 +259,7 @@ class AvgCachedTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgCacheCreationTokensPerCall")
 class AvgCacheCreationTokensPerCall(LMOperationalMetric):
-    """Average cache-creation tokens per LM call over this run.
+    """Cache-write tokens per call; use to check cache cost, not to judge quality.
 
     Example:
 
@@ -272,8 +272,8 @@ class AvgCacheCreationTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_cache_creation_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_cache_creation_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -284,7 +284,7 @@ class AvgCacheCreationTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgReasoningTokensPerCall")
 class AvgReasoningTokensPerCall(LMOperationalMetric):
-    """Average reasoning/thinking tokens per LM call over this run.
+    """Reasoning tokens per call; use to tune thinking, not to judge quality.
 
     Example:
 
@@ -297,8 +297,8 @@ class AvgReasoningTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reasoning_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reasoning_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -309,7 +309,7 @@ class AvgReasoningTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.TokensPerSecond")
 class TokensPerSecond(LMOperationalMetric):
-    """Throughput in total tokens per second over this run.
+    """Total tokens per second; use to measure LM speed, not to judge quality.
 
     Example:
 
@@ -324,8 +324,8 @@ class TokensPerSecond(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -336,7 +336,7 @@ class TokensPerSecond(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.Throughput")
 class Throughput(LMOperationalMetric):
-    """Throughput in output (completion) tokens per second over this run.
+    """Output tokens per second; use to measure LM speed, not to judge quality.
 
     Divides by the phase's wall-clock span, so it reflects concurrency.
     See `TokensPerSecond` for input + output tokens.
@@ -354,8 +354,8 @@ class Throughput(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -366,7 +366,7 @@ class Throughput(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgLatency")
 class AvgLatency(LMOperationalMetric):
-    """Average wall-clock latency in seconds per LM call over this run.
+    """Seconds per LM call; use to measure latency, not to judge quality.
 
     Computed as ``elapsed_s / (calls + failed_calls)``. Because ``elapsed_s``
     accumulates each call's own duration, this reports the mean per-call
@@ -385,8 +385,8 @@ class AvgLatency(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -397,7 +397,7 @@ class AvgLatency(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.Cost")
 class Cost(LMOperationalMetric):
-    """Cumulated provider cost (USD, as reported by litellm) for this run.
+    """Provider cost (USD); use to budget spend, not to judge quality.
 
     Example:
 
@@ -410,8 +410,8 @@ class Cost(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="cost"):
-        super().__init__(name=name)
+    def __init__(self, name="cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -419,7 +419,7 @@ class Cost(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgCostPerCall")
 class AvgCostPerCall(LMOperationalMetric):
-    """Average provider cost per LM call over this run.
+    """USD per LM call; use to compare models, not to judge quality.
 
     Example:
 
@@ -432,8 +432,8 @@ class AvgCostPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -444,7 +444,7 @@ class AvgCostPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.CachedTokens")
 class CachedTokens(LMOperationalMetric):
-    """Prompt tokens served from provider-side prompt cache during this run.
+    """Cached prompt tokens; use to check caching, not to judge quality.
 
     For Anthropic this is reported as `cache_read_input_tokens`; for OpenAI
     as `cached_tokens`. LiteLLM normalizes both into
@@ -463,8 +463,8 @@ class CachedTokens(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -472,7 +472,9 @@ class CachedTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.CacheCreationTokens")
 class CacheCreationTokens(LMOperationalMetric):
-    """Tokens written to the prompt cache during this run (Anthropic
+    """Prompt cache write tokens; use to check cache cost, not to judge quality.
+
+    Tokens written to the prompt cache during this run (Anthropic
     `cache_creation_input_tokens`; you pay a higher rate for these).
 
     Example:
@@ -486,8 +488,8 @@ class CacheCreationTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="cache_creation_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="cache_creation_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cache_creation_tokens"))
@@ -495,7 +497,7 @@ class CacheCreationTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.CacheHitRate")
 class CacheHitRate(LMOperationalMetric):
-    """Fraction of prompt tokens served from cache: cached / prompt_tokens.
+    """Prompt cache hit rate; use to tune caching, not to judge quality.
 
     A high value here is one of the biggest cost levers; aim for 0.7+
     on a production workload with stable system prompts.
@@ -513,8 +515,8 @@ class CacheHitRate(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -525,7 +527,9 @@ class CacheHitRate(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ReasoningTokens")
 class ReasoningTokens(LMOperationalMetric):
-    """Reasoning/thinking tokens produced during this run (Claude
+    """Reasoning tokens; use to track thinking cost, not to judge quality.
+
+    Reasoning/thinking tokens produced during this run (Claude
     extended thinking, OpenAI o-series). Not included in the visible
     completion content but billed as output tokens.
 
@@ -540,8 +544,8 @@ class ReasoningTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reasoning_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reasoning_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("reasoning_tokens"))
@@ -549,7 +553,9 @@ class ReasoningTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ReasoningTokenShare")
 class ReasoningTokenShare(LMOperationalMetric):
-    """Fraction of completion tokens spent on reasoning:
+    """Reasoning share of output tokens; use to check a model thinks, not quality.
+
+    Fraction of completion tokens spent on reasoning:
     reasoning_tokens / completion_tokens. Signals whether a thinking
     model is actually thinking on the workload.
 
@@ -564,8 +570,8 @@ class ReasoningTokenShare(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reasoning_token_share"):
-        super().__init__(name=name)
+    def __init__(self, name="reasoning_token_share", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         completion = self._delta("completion_tokens")
@@ -576,7 +582,7 @@ class ReasoningTokenShare(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.FailedCalls")
 class FailedCalls(LMOperationalMetric):
-    """LM calls that exhausted all retries and ultimately failed this run.
+    """Failed LM calls; use to watch reliability, not to judge quality.
 
     Example:
 
@@ -589,8 +595,8 @@ class FailedCalls(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -598,7 +604,7 @@ class FailedCalls(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.FallbackActivations")
 class FallbackActivations(LMOperationalMetric):
-    """Times a failed LM call triggered its `fallback` chain this run.
+    """Fallback chain activations; use to watch providers, not to judge quality.
 
     Example:
 
@@ -611,8 +617,8 @@ class FallbackActivations(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -620,7 +626,7 @@ class FallbackActivations(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ErrorRate")
 class ErrorRate(LMOperationalMetric):
-    """Fraction of LM calls that failed: failed / (succeeded + failed).
+    """LM error rate; use to watch reliability, not to judge quality.
 
     The headline reliability signal: successful calls bump `calls`, failures
     bump `failed_calls`.
@@ -636,8 +642,8 @@ class ErrorRate(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")
@@ -649,7 +655,7 @@ class ErrorRate(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTimeToFirstToken")
 class AvgTimeToFirstToken(LMOperationalMetric):
-    """Average time-to-first-token (TTFT) in seconds over streamed LM calls.
+    """Mean time to first token of streamed calls; for UX latency, 0 unstreamed.
 
     Measured per streamed call as the wall-clock from the provider request
     start to the first non-empty chunk (content or reasoning), then averaged
@@ -669,8 +675,8 @@ class AvgTimeToFirstToken(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_time_to_first_token"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_time_to_first_token", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("streaming_calls")
@@ -681,7 +687,7 @@ class AvgTimeToFirstToken(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTimeToLastToken")
 class AvgTimeToLastToken(LMOperationalMetric):
-    """Average time-to-last-token (TTLT) in seconds over streamed LM calls.
+    """Mean time to last token of streamed calls; for UX latency, 0 unstreamed.
 
     Measured per streamed call as the wall-clock from the provider request
     start to the final non-empty chunk, then averaged over the streamed calls
@@ -701,8 +707,8 @@ class AvgTimeToLastToken(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_time_to_last_token"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_time_to_last_token", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("streaming_calls")
@@ -713,7 +719,7 @@ class AvgTimeToLastToken(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTrajectoryTimeToFirstToken")
 class AvgTrajectoryTimeToFirstToken(LMOperationalMetric):
-    """Average *whole-trajectory* time-to-first-token (s) for streamed agents.
+    """Mean agent time to first answer token; streamed agents only.
 
     Like `AvgTimeToFirstToken`, but the clock starts at the outermost agent's
     trajectory start rather than at the final LM request -- so it includes every
@@ -736,8 +742,8 @@ class AvgTrajectoryTimeToFirstToken(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_trajectory_time_to_first_token"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_trajectory_time_to_first_token", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("trajectory_calls")
@@ -758,7 +764,7 @@ class AvgTrajectoryTimeToFirstToken(LMOperationalMetric):
     ]
 )
 class LMRewardsOperationalMetric(LMOperationalMetric):
-    """Base for LM metrics scoped to the reward-computation phase.
+    """Reward-phase LM counter base; subclass to add one, don't compile it.
 
     Reads from each bound LM's `reward_cumulated_*` counters, which the
     LM populates while `Trainer.compute_reward` is running.
@@ -779,7 +785,7 @@ class LMRewardsOperationalMetric(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardInputTokens")
 class RewardInputTokens(LMRewardsOperationalMetric):
-    """Input (prompt) tokens consumed by LM calls during reward computation.
+    """Reward-phase prompt tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -792,8 +798,8 @@ class RewardInputTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_input_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_input_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("prompt_tokens"))
@@ -801,7 +807,7 @@ class RewardInputTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardOutputTokens")
 class RewardOutputTokens(LMRewardsOperationalMetric):
-    """Output tokens generated by LM calls during reward computation.
+    """Reward-phase completion tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -814,8 +820,8 @@ class RewardOutputTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_output_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_output_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("completion_tokens"))
@@ -823,7 +829,7 @@ class RewardOutputTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardTotalTokens")
 class RewardTotalTokens(LMRewardsOperationalMetric):
-    """Total tokens consumed by LM calls during reward computation.
+    """Reward-phase total tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -836,8 +842,8 @@ class RewardTotalTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_total_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_total_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -845,7 +851,7 @@ class RewardTotalTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardInputTokensPerCall")
 class AvgRewardInputTokensPerCall(LMRewardsOperationalMetric):
-    """Average input tokens per LM call during reward computation.
+    """Reward-phase prompt tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -858,8 +864,8 @@ class AvgRewardInputTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_input_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_input_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -870,7 +876,7 @@ class AvgRewardInputTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardOutputTokensPerCall")
 class AvgRewardOutputTokensPerCall(LMRewardsOperationalMetric):
-    """Average output tokens per LM call during reward computation.
+    """Reward-phase output tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -883,8 +889,8 @@ class AvgRewardOutputTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_output_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_output_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -895,7 +901,7 @@ class AvgRewardOutputTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardTotalTokensPerCall")
 class AvgRewardTotalTokensPerCall(LMRewardsOperationalMetric):
-    """Average total tokens per LM call during reward computation.
+    """Reward-phase tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -908,8 +914,8 @@ class AvgRewardTotalTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_total_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_total_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -920,7 +926,7 @@ class AvgRewardTotalTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardCachedTokensPerCall")
 class AvgRewardCachedTokensPerCall(LMRewardsOperationalMetric):
-    """Average cached prompt tokens per LM call during reward computation.
+    """Reward-phase cached tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -935,8 +941,8 @@ class AvgRewardCachedTokensPerCall(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="avg_reward_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_cached_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -947,7 +953,7 @@ class AvgRewardCachedTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardCacheCreationTokensPerCall")
 class AvgRewardCacheCreationTokensPerCall(LMRewardsOperationalMetric):
-    """Average cache-creation tokens per LM call during reward computation.
+    """Reward-phase cache-write tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -960,8 +966,10 @@ class AvgRewardCacheCreationTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_cache_creation_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(
+        self, name="avg_reward_cache_creation_tokens_per_call", description=None
+    ):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -972,7 +980,7 @@ class AvgRewardCacheCreationTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardReasoningTokensPerCall")
 class AvgRewardReasoningTokensPerCall(LMRewardsOperationalMetric):
-    """Average reasoning tokens per LM call during reward computation.
+    """Reward-phase reasoning tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -985,8 +993,8 @@ class AvgRewardReasoningTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_reasoning_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_reasoning_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -997,7 +1005,7 @@ class AvgRewardReasoningTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardTokensPerSecond")
 class RewardTokensPerSecond(LMRewardsOperationalMetric):
-    """Throughput in tokens per second during reward computation.
+    """Reward-phase total tokens per second; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1012,8 +1020,8 @@ class RewardTokensPerSecond(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1024,7 +1032,8 @@ class RewardTokensPerSecond(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardThroughput")
 class RewardThroughput(LMRewardsOperationalMetric):
-    """Output (completion) tokens per second during reward computation.
+    """Reward-phase output tokens per second; judge overhead, 0 without LM judges.
+
     Example:
 
     ```python
@@ -1038,8 +1047,8 @@ class RewardThroughput(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1050,7 +1059,7 @@ class RewardThroughput(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardLatency")
 class AvgRewardLatency(LMRewardsOperationalMetric):
-    """Average wall-clock latency (s) per LM call during reward computation.
+    """Reward-phase seconds per LM call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1063,8 +1072,8 @@ class AvgRewardLatency(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1075,7 +1084,7 @@ class AvgRewardLatency(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCost")
 class RewardCost(LMRewardsOperationalMetric):
-    """Provider cost (USD) of LM calls during reward computation.
+    """Reward-phase provider cost (USD); judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1088,8 +1097,8 @@ class RewardCost(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -1097,7 +1106,7 @@ class RewardCost(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardCostPerCall")
 class AvgRewardCostPerCall(LMRewardsOperationalMetric):
-    """Average LM-call cost during reward computation.
+    """Reward-phase uSD per LM call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1110,8 +1119,8 @@ class AvgRewardCostPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1122,7 +1131,7 @@ class AvgRewardCostPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCachedTokens")
 class RewardCachedTokens(LMRewardsOperationalMetric):
-    """Prompt tokens served from cache during reward computation.
+    """Reward-phase cached prompt tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1137,8 +1146,8 @@ class RewardCachedTokens(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -1146,7 +1155,7 @@ class RewardCachedTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCacheCreationTokens")
 class RewardCacheCreationTokens(LMRewardsOperationalMetric):
-    """Tokens written to the prompt cache during reward computation.
+    """Reward-phase prompt cache write tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1159,8 +1168,8 @@ class RewardCacheCreationTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_cache_creation_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cache_creation_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cache_creation_tokens"))
@@ -1168,7 +1177,7 @@ class RewardCacheCreationTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCacheHitRate")
 class RewardCacheHitRate(LMRewardsOperationalMetric):
-    """Prompt cache hit rate during reward computation.
+    """Reward-phase prompt cache hit rate; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1183,8 +1192,8 @@ class RewardCacheHitRate(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -1195,7 +1204,7 @@ class RewardCacheHitRate(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardReasoningTokens")
 class RewardReasoningTokens(LMRewardsOperationalMetric):
-    """Reasoning tokens produced during reward computation.
+    """Reward-phase reasoning tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1208,8 +1217,8 @@ class RewardReasoningTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_reasoning_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_reasoning_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("reasoning_tokens"))
@@ -1217,7 +1226,7 @@ class RewardReasoningTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardReasoningTokenShare")
 class RewardReasoningTokenShare(LMRewardsOperationalMetric):
-    """Reasoning share of completion tokens during reward computation.
+    """Reward-phase reasoning share of output; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1230,8 +1239,8 @@ class RewardReasoningTokenShare(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_reasoning_token_share"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_reasoning_token_share", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         completion = self._delta("completion_tokens")
@@ -1242,7 +1251,7 @@ class RewardReasoningTokenShare(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardFailedCalls")
 class RewardFailedCalls(LMRewardsOperationalMetric):
-    """LM calls that failed during reward computation.
+    """Reward-phase failed LM calls; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1255,8 +1264,8 @@ class RewardFailedCalls(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -1264,7 +1273,7 @@ class RewardFailedCalls(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardFallbackActivations")
 class RewardFallbackActivations(LMRewardsOperationalMetric):
-    """Fallback activations triggered during reward computation.
+    """Reward-phase fallback chain activations; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1277,8 +1286,8 @@ class RewardFallbackActivations(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -1286,7 +1295,7 @@ class RewardFallbackActivations(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardErrorRate")
 class RewardErrorRate(LMRewardsOperationalMetric):
-    """Fraction of LM calls that failed during reward computation.
+    """Reward-phase lM error rate; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1299,8 +1308,8 @@ class RewardErrorRate(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")
@@ -1322,7 +1331,7 @@ class RewardErrorRate(LMRewardsOperationalMetric):
     ]
 )
 class LMOptimizersOperationalMetric(LMOperationalMetric):
-    """Base for LM metrics scoped to the optimizer phase.
+    """Optimizer-phase LM counter base; subclass to add one, don't compile it.
 
     Reads from each bound LM's `optimizer_cumulated_*` counters, which
     the LM populates while `Optimizer.optimize` is running (but not
@@ -1345,7 +1354,7 @@ class LMOptimizersOperationalMetric(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerInputTokens")
 class OptimizerInputTokens(LMOptimizersOperationalMetric):
-    """Input (prompt) tokens consumed by LM calls during the optimizer step.
+    """Optimizer-phase prompt tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1358,8 +1367,8 @@ class OptimizerInputTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_input_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_input_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("prompt_tokens"))
@@ -1367,7 +1376,7 @@ class OptimizerInputTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerOutputTokens")
 class OptimizerOutputTokens(LMOptimizersOperationalMetric):
-    """Output tokens generated by LM calls during the optimizer step.
+    """Optimizer-phase completion tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1380,8 +1389,8 @@ class OptimizerOutputTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_output_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_output_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("completion_tokens"))
@@ -1389,7 +1398,7 @@ class OptimizerOutputTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerTotalTokens")
 class OptimizerTotalTokens(LMOptimizersOperationalMetric):
-    """Total tokens consumed by LM calls during the optimizer step.
+    """Optimizer-phase total tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1402,8 +1411,8 @@ class OptimizerTotalTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_total_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_total_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -1411,7 +1420,7 @@ class OptimizerTotalTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerInputTokensPerCall")
 class AvgOptimizerInputTokensPerCall(LMOptimizersOperationalMetric):
-    """Average input tokens per LM call during the optimizer step.
+    """Optimizer-phase prompt tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1424,8 +1433,8 @@ class AvgOptimizerInputTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_input_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_input_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1436,7 +1445,7 @@ class AvgOptimizerInputTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerOutputTokensPerCall")
 class AvgOptimizerOutputTokensPerCall(LMOptimizersOperationalMetric):
-    """Average output tokens per LM call during the optimizer step.
+    """Optimizer-phase output tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1449,8 +1458,8 @@ class AvgOptimizerOutputTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_output_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_output_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1461,7 +1470,7 @@ class AvgOptimizerOutputTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerTotalTokensPerCall")
 class AvgOptimizerTotalTokensPerCall(LMOptimizersOperationalMetric):
-    """Average total tokens per LM call during the optimizer step.
+    """Optimizer-phase tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1474,8 +1483,8 @@ class AvgOptimizerTotalTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_total_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_total_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1486,7 +1495,7 @@ class AvgOptimizerTotalTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerCachedTokensPerCall")
 class AvgOptimizerCachedTokensPerCall(LMOptimizersOperationalMetric):
-    """Average cached prompt tokens per LM call during the optimizer step.
+    """Optimizer-phase cached tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1501,8 +1510,8 @@ class AvgOptimizerCachedTokensPerCall(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="avg_optimizer_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_cached_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1513,7 +1522,7 @@ class AvgOptimizerCachedTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerCacheCreationTokensPerCall")
 class AvgOptimizerCacheCreationTokensPerCall(LMOptimizersOperationalMetric):
-    """Average cache-creation tokens per LM call during the optimizer step.
+    """Optimizer-phase cache writes per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1526,8 +1535,10 @@ class AvgOptimizerCacheCreationTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_cache_creation_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(
+        self, name="avg_optimizer_cache_creation_tokens_per_call", description=None
+    ):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1538,7 +1549,7 @@ class AvgOptimizerCacheCreationTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerReasoningTokensPerCall")
 class AvgOptimizerReasoningTokensPerCall(LMOptimizersOperationalMetric):
-    """Average reasoning tokens per LM call during the optimizer step.
+    """Optimizer-phase reasoning tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1551,8 +1562,8 @@ class AvgOptimizerReasoningTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_reasoning_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_reasoning_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1563,7 +1574,7 @@ class AvgOptimizerReasoningTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerTokensPerSecond")
 class OptimizerTokensPerSecond(LMOptimizersOperationalMetric):
-    """Throughput in tokens per second during the optimizer step.
+    """Optimizer-phase total tokens per second; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1578,8 +1589,8 @@ class OptimizerTokensPerSecond(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1590,7 +1601,8 @@ class OptimizerTokensPerSecond(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerThroughput")
 class OptimizerThroughput(LMOptimizersOperationalMetric):
-    """Output (completion) tokens per second during the optimizer step.
+    """Optimizer-phase output tokens per second; optimizer overhead, 0 outside training.
+
     Example:
 
     ```python
@@ -1604,8 +1616,8 @@ class OptimizerThroughput(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1616,7 +1628,7 @@ class OptimizerThroughput(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerLatency")
 class AvgOptimizerLatency(LMOptimizersOperationalMetric):
-    """Average wall-clock latency (s) per LM call during the optimizer step.
+    """Optimizer-phase seconds per LM call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1629,8 +1641,8 @@ class AvgOptimizerLatency(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1641,7 +1653,7 @@ class AvgOptimizerLatency(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCost")
 class OptimizerCost(LMOptimizersOperationalMetric):
-    """Provider cost (USD) of LM calls during the optimizer step.
+    """Optimizer-phase provider cost (USD); optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1654,8 +1666,8 @@ class OptimizerCost(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -1663,7 +1675,7 @@ class OptimizerCost(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerCostPerCall")
 class AvgOptimizerCostPerCall(LMOptimizersOperationalMetric):
-    """Average LM-call cost during the optimizer step.
+    """Optimizer-phase uSD per LM call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1676,8 +1688,8 @@ class AvgOptimizerCostPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1688,7 +1700,7 @@ class AvgOptimizerCostPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCachedTokens")
 class OptimizerCachedTokens(LMOptimizersOperationalMetric):
-    """Prompt tokens served from cache during the optimizer step.
+    """Optimizer-phase cached prompt tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1703,8 +1715,8 @@ class OptimizerCachedTokens(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -1712,7 +1724,7 @@ class OptimizerCachedTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCacheCreationTokens")
 class OptimizerCacheCreationTokens(LMOptimizersOperationalMetric):
-    """Tokens written to the prompt cache during the optimizer step.
+    """Optimizer-phase prompt cache write tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1725,8 +1737,8 @@ class OptimizerCacheCreationTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_cache_creation_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cache_creation_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cache_creation_tokens"))
@@ -1734,7 +1746,7 @@ class OptimizerCacheCreationTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCacheHitRate")
 class OptimizerCacheHitRate(LMOptimizersOperationalMetric):
-    """Prompt cache hit rate during the optimizer step.
+    """Optimizer-phase prompt cache hit rate; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1749,8 +1761,8 @@ class OptimizerCacheHitRate(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -1761,7 +1773,7 @@ class OptimizerCacheHitRate(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerReasoningTokens")
 class OptimizerReasoningTokens(LMOptimizersOperationalMetric):
-    """Reasoning tokens produced during the optimizer step.
+    """Optimizer-phase reasoning tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1774,8 +1786,8 @@ class OptimizerReasoningTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_reasoning_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_reasoning_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("reasoning_tokens"))
@@ -1783,7 +1795,7 @@ class OptimizerReasoningTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerReasoningTokenShare")
 class OptimizerReasoningTokenShare(LMOptimizersOperationalMetric):
-    """Reasoning share of completion tokens during the optimizer step.
+    """Optimizer-phase reasoning share of output; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1796,8 +1808,8 @@ class OptimizerReasoningTokenShare(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_reasoning_token_share"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_reasoning_token_share", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         completion = self._delta("completion_tokens")
@@ -1808,7 +1820,7 @@ class OptimizerReasoningTokenShare(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerFailedCalls")
 class OptimizerFailedCalls(LMOptimizersOperationalMetric):
-    """LM calls that failed during the optimizer step.
+    """Optimizer-phase failed LM calls; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1821,8 +1833,8 @@ class OptimizerFailedCalls(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -1830,7 +1842,7 @@ class OptimizerFailedCalls(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerFallbackActivations")
 class OptimizerFallbackActivations(LMOptimizersOperationalMetric):
-    """Fallback activations triggered during the optimizer step.
+    """Optimizer-phase fallback chain activations; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1843,8 +1855,8 @@ class OptimizerFallbackActivations(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -1852,7 +1864,7 @@ class OptimizerFallbackActivations(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerErrorRate")
 class OptimizerErrorRate(LMOptimizersOperationalMetric):
-    """Fraction of LM calls that failed during the optimizer step.
+    """Optimizer-phase lM error rate; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1865,8 +1877,8 @@ class OptimizerErrorRate(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")

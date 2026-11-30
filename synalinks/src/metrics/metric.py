@@ -9,12 +9,13 @@ from synalinks.src import tree
 from synalinks.src.api_export import synalinks_export
 from synalinks.src.saving.synalinks_saveable import SynalinksSaveable
 from synalinks.src.utils.naming import auto_name
+from synalinks.src.utils.python_utils import docstring_summary
 from synalinks.src.utils.tracking import Tracker
 
 
 @synalinks_export(["synalinks.Metric", "synalinks.metrics.Metric"])
 class Metric(SynalinksSaveable):
-    """Metric base class: all synalinks metrics inherit from this class.
+    """Per-sample metric base; subclass it, or BatchMetric if it needs the batch.
 
     During `fit()` / `evaluate()`, an `update_state()` that also declares an `x`
     argument receives the program's inputs (per sample, or the batch's list for
@@ -54,12 +55,14 @@ class Metric(SynalinksSaveable):
     def __init__(
         self,
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
     ):
         self.name = name or auto_name(self.__class__.__name__)
+        self.description = docstring_summary(self) if description is None else description
         self._metrics = []
         self._variables = []
         self.in_mask = in_mask
@@ -144,6 +147,7 @@ class Metric(SynalinksSaveable):
             "in_mask_pattern": self.in_mask_pattern,
             "out_mask_pattern": self.out_mask_pattern,
             "name": self.name,
+            "description": self.description,
         }
 
     @classmethod

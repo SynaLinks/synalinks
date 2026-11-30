@@ -7,11 +7,12 @@ from synalinks.src.rewards.reward import check_async_reward_fn
 from synalinks.src.rewards.reward import reduce_values
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils.python_utils import accepts_argument
+from synalinks.src.utils.python_utils import docstring_summary
 
 
 @synalinks_export(["synalinks.BatchReward", "synalinks.rewards.BatchReward"])
 class BatchReward(Reward):
-    """Batched reward base class.
+    """Batch reward base; use when a sample's score depends on the rest of the batch.
 
     Subclasses receive the entire batch at once and must return one reward
     per sample. Use this when the reward needs cross-sample context (e.g.
@@ -87,7 +88,7 @@ class BatchReward(Reward):
 
 @synalinks_export("synalinks.rewards.BatchRewardFunctionWrapper")
 class BatchRewardFunctionWrapper(BatchReward):
-    """Wrap a stateless batched function into a ``BatchReward``.
+    """Wrap a batched function as a BatchReward; use for group-relative scores.
 
     The wrapped function receives the full batch and must return a
     ``list[float]`` of length ``batch_size``. It must be declared with
@@ -134,6 +135,7 @@ class BatchRewardFunctionWrapper(BatchReward):
         fn,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -147,9 +149,12 @@ class BatchRewardFunctionWrapper(BatchReward):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         check_async_reward_fn(fn, self.__class__.__name__)
         self.fn = fn
+        if description is None and type(self) is BatchRewardFunctionWrapper:
+            self.description = docstring_summary(fn)
         self._fn_kwargs = kwargs
 
     async def call(self, y_true, y_pred, x=None):

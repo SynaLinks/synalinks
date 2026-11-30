@@ -12,8 +12,7 @@ from synalinks.src.saving import serialization_lib
 
 @synalinks_export("synalinks.rewards.cosine_similarity")
 async def cosine_similarity(y_true, y_pred, embedding_model=None, axis=-1):
-    """
-    Computes the cosine similarity between `y_true` and `y_pred`.
+    """Embedding similarity; use for free-form text, not exact or numeric answers.
 
     Formula:
 
@@ -68,8 +67,7 @@ async def cosine_similarity(y_true, y_pred, embedding_model=None, axis=-1):
     ]
 )
 class CosineSimilarity(RewardFunctionWrapper):
-    """
-    Computes the cosine similarity between `y_true` and `y_pred`.
+    """Embedding similarity; use for free-form text, not exact or numeric answers.
 
     Formula:
 
@@ -111,6 +109,7 @@ class CosineSimilarity(RewardFunctionWrapper):
         embedding_model=None,
         axis=-1,
         name="cosine_similarity",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -125,6 +124,7 @@ class CosineSimilarity(RewardFunctionWrapper):
             out_mask_pattern=out_mask_pattern,
             axis=axis,
             embedding_model=embedding_model,
+            description=description,
         )
         self.embedding_model = embedding_model
         self.axis = axis
@@ -136,6 +136,7 @@ class CosineSimilarity(RewardFunctionWrapper):
             ),
             "axis": self.axis,
             "name": self.name,
+            "description": self.description,
             "in_mask": self.in_mask,
             "out_mask": self.out_mask,
             "in_mask_pattern": self.in_mask_pattern,

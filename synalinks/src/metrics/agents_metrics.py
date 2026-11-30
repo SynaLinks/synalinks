@@ -80,8 +80,9 @@ class SampledRewardMetric(BatchMetric):
         reward=None,
         pass_threshold=1.0,
         name=None,
+        description=None,
     ):
-        super().__init__(name=name)
+        super().__init__(name=name, description=description)
         if reward is None:
             # Lazy import: `rewards` pulls in `modules`, which would create a
             # circular import if done at module load time.
@@ -140,6 +141,7 @@ class SampledRewardMetric(BatchMetric):
     def get_config(self):
         return {
             "name": self.name,
+            "description": self.description,
             "k": self.k,
             "reward": serialization_lib.serialize_synalinks_object(self.reward),
             "pass_threshold": self.pass_threshold,
@@ -161,7 +163,7 @@ class SampledRewardMetric(BatchMetric):
     ]
 )
 class PassAtK(SampledRewardMetric):
-    """``pass@k``: fraction of problems solved in *at least one* of k samples.
+    """pass@k, solved in at least one of k samples; measures capability, batch_size=k.
 
     A batched metric: each batch is the ``k`` samples of one problem (set
     ``batch_size = k``). Uses the unbiased HumanEval estimator over the ``n``
@@ -225,8 +227,16 @@ class PassAtK(SampledRewardMetric):
         name (str): Optional. Name of the metric instance.
     """
 
-    def __init__(self, k=1, reward=None, pass_threshold=1.0, name="pass_at_k"):
-        super().__init__(k=k, reward=reward, pass_threshold=pass_threshold, name=name)
+    def __init__(
+        self, k=1, reward=None, pass_threshold=1.0, name="pass_at_k", description=None
+    ):
+        super().__init__(
+            k=k,
+            reward=reward,
+            pass_threshold=pass_threshold,
+            name=name,
+            description=description,
+        )
 
     def _estimate(self, n, c):
         k = min(self.k, n)
@@ -244,7 +254,7 @@ class PassAtK(SampledRewardMetric):
     ]
 )
 class PassHatK(SampledRewardMetric):
-    """``pass^k``: fraction of problems solved in *all* k samples (consistency).
+    """pass^k, solved in all k samples; measures consistency, set batch_size=k.
 
     A batched metric (each batch is one problem's ``k`` samples). Unbiased
     estimator of the probability that ``k`` samples drawn (without replacement)
@@ -308,8 +318,16 @@ class PassHatK(SampledRewardMetric):
         name (str): Optional. Name of the metric instance.
     """
 
-    def __init__(self, k=1, reward=None, pass_threshold=1.0, name="pass_hat_k"):
-        super().__init__(k=k, reward=reward, pass_threshold=pass_threshold, name=name)
+    def __init__(
+        self, k=1, reward=None, pass_threshold=1.0, name="pass_hat_k", description=None
+    ):
+        super().__init__(
+            k=k,
+            reward=reward,
+            pass_threshold=pass_threshold,
+            name=name,
+            description=description,
+        )
 
     def _estimate(self, n, c):
         k = min(self.k, n)
@@ -325,7 +343,7 @@ class PassHatK(SampledRewardMetric):
     ]
 )
 class GapK(SampledRewardMetric):
-    """``gap-k``: the reliability gap ``pass@k - pass^k``.
+    """pass@k minus pass^k; use to spot flaky programs, set batch_size=k.
 
     A batched metric (each batch is one problem's ``k`` samples). The flakiness
     between optimistic and consistent performance: ``0`` means a problem is
@@ -394,8 +412,16 @@ class GapK(SampledRewardMetric):
 
     direction = "down"
 
-    def __init__(self, k=1, reward=None, pass_threshold=1.0, name="gap_k"):
-        super().__init__(k=k, reward=reward, pass_threshold=pass_threshold, name=name)
+    def __init__(
+        self, k=1, reward=None, pass_threshold=1.0, name="gap_k", description=None
+    ):
+        super().__init__(
+            k=k,
+            reward=reward,
+            pass_threshold=pass_threshold,
+            name=name,
+            description=description,
+        )
 
     def _estimate(self, n, c):
         return PassAtK._estimate(self, n, c) - PassHatK._estimate(self, n, c)

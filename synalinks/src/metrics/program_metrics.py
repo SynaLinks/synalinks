@@ -32,7 +32,7 @@ _PROGRAM_SUFFIXES = ("invocations", "invocation_elapsed_s")
     ]
 )
 class ProgramOperationalMetric(Metric):
-    """Base class for program-wide runtime-counter metrics.
+    """Program-wide counter metric base; subclass to add one, don't compile it.
 
     Subclasses set `_phase` to one of ``"inference"``, ``"reward"``, or
     ``"optimizer"`` to read the corresponding counter set. Counters are
@@ -53,8 +53,8 @@ class ProgramOperationalMetric(Metric):
     _phase = "inference"
     direction = "down"
 
-    def __init__(self, name=None):
-        super().__init__(name=name)
+    def __init__(self, name=None, description=None):
+        super().__init__(name=name, description=description)
         self._program = None
         self._language_models = []
         self._embedding_models = []
@@ -118,12 +118,12 @@ class ProgramOperationalMetric(Metric):
         raise NotImplementedError
 
     def get_config(self):
-        return {"name": self.name}
+        return {"name": self.name, "description": self.description}
 
 
 @synalinks_export("synalinks.metrics.ProgramCalls")
 class ProgramCalls(ProgramOperationalMetric):
-    """Number of top-level program invocations during this run.
+    """Top-level program invocations; use to normalize other counters per call.
 
     One increment per call to `program(...)`, regardless of how many LM
     or EM calls the program makes internally.
@@ -139,8 +139,8 @@ class ProgramCalls(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="program_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta_program("invocations"))
@@ -148,7 +148,9 @@ class ProgramCalls(ProgramOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ProgramElapsedTime")
 class ProgramElapsedTime(ProgramOperationalMetric):
-    """End-to-end wall-clock seconds spent inside `program(...)` during
+    """Summed wall-clock seconds inside program calls; use for end-to-end time.
+
+    End-to-end wall-clock seconds spent inside `program(...)` during
     this run. Sums per-invocation wall-clock; does not double-count
     nested LM/EM calls.
 
@@ -163,8 +165,8 @@ class ProgramElapsedTime(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_elapsed_time"):
-        super().__init__(name=name)
+    def __init__(self, name="program_elapsed_time", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta_program("invocation_elapsed_s"))
@@ -172,7 +174,7 @@ class ProgramElapsedTime(ProgramOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ProgramCallsPerSecond")
 class ProgramCallsPerSecond(ProgramOperationalMetric):
-    """Throughput: program invocations per wall-clock second.
+    """Program calls per wall-clock second; use for serving throughput.
 
     Example:
 
@@ -187,8 +189,8 @@ class ProgramCallsPerSecond(ProgramOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="program_calls_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="program_calls_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         # Wall clock, not summed per-call time: batch calls run concurrently.
@@ -201,7 +203,9 @@ class ProgramCallsPerSecond(ProgramOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ProgramCost")
 class ProgramCost(ProgramOperationalMetric):
-    """Total provider cost (USD, as reported by litellm) across every LM
+    """USD over every bound LM/EM in all phases; use for total spend, not per call.
+
+    Total provider cost (USD, as reported by litellm) across every LM
     and EM reached from the program for this run, in every phase: the
     program's own calls, its judge's (reward) and its optimizer's. The program
     object itself doesn't pay providers; cost is summed from its bound models.
@@ -217,8 +221,8 @@ class ProgramCost(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="program_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def _read_model_cost(self):
         models = self._language_models + self._embedding_models
@@ -230,7 +234,9 @@ class ProgramCost(ProgramOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ProgramAvgCostPerInvocation")
 class ProgramAvgCostPerInvocation(ProgramOperationalMetric):
-    """Average provider cost per program invocation: the cost of the
+    """USD per program call, inference only; use for unit cost, not totals.
+
+    Average provider cost per program invocation: the cost of the
     program's own calls (inference), without its judge's or optimizer's.
 
     Example:
@@ -244,8 +250,8 @@ class ProgramAvgCostPerInvocation(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_avg_cost_per_invocation"):
-        super().__init__(name=name)
+    def __init__(self, name="program_avg_cost_per_invocation", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta_program("invocations")

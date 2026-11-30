@@ -24,7 +24,7 @@ class AccuracyState(DataModel):
 
 @synalinks_export("synalinks.metrics.Accuracy")
 class Accuracy(Metric):
-    """Computes per-field token accuracy.
+    """Token Jaccard per field; use for short free-text QA, not labels or booleans.
 
     Formula (per field, Jaccard index over normalized tokens):
 
@@ -80,6 +80,7 @@ class Accuracy(Metric):
         self,
         average=None,
         name="accuracy",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -91,6 +92,7 @@ class Accuracy(Metric):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if average not in (None, "micro", "macro", "weighted"):
             raise ValueError(
@@ -179,7 +181,7 @@ class Accuracy(Metric):
 
 @synalinks_export("synalinks.metrics.BinaryAccuracy")
 class BinaryAccuracy(Accuracy):
-    """Computes accuracy on binary structures.
+    """Accuracy on boolean fields; use for yes/no labels, not lists or text.
 
     Its output range is `[0, 1]`. It operates at a field level
     and can be used for **multi-class and multi-label classification**.
@@ -264,6 +266,7 @@ class BinaryAccuracy(Accuracy):
         average=None,
         threshold=0.5,
         name="binary_accuracy",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -276,6 +279,7 @@ class BinaryAccuracy(Accuracy):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if not isinstance(threshold, float):
             raise ValueError(
@@ -347,7 +351,7 @@ class BinaryAccuracy(Accuracy):
 
 @synalinks_export("synalinks.metrics.CategoricalAccuracy")
 class CategoricalAccuracy(Accuracy):
-    """Computes accuracy on list / categorical structures.
+    """Label-set Jaccard; use for classification or retrieval, not free text.
 
     Formula (per field, Jaccard index over label sets):
 
@@ -437,6 +441,7 @@ class CategoricalAccuracy(Accuracy):
         average=None,
         labels=None,
         name="categorical_accuracy",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -449,6 +454,7 @@ class CategoricalAccuracy(Accuracy):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if labels is not None:
             labels = [str(label) for label in labels]
