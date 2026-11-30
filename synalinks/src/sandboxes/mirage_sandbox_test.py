@@ -1419,6 +1419,32 @@ class MirageSandboxTest(_SandboxTestCase):
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
+    async def test_seed_bases_only_the_files_the_mount_took(self):
+        """A write the mount refuses (its capacity reached) is not in the base:
+        `changes` never reports a file deleted that never reached the sandbox."""
+        import shutil
+        import tempfile
+
+        from mirage import RAMVFS
+
+        workdir = tempfile.mkdtemp()
+        try:
+            for name in ("a.txt", "b.txt", "c.txt"):
+                with open(os.path.join(workdir, name), "w") as fh:
+                    fh.write("x" * 40_000)
+            with self.assertWarns(UserWarning):
+                sandbox = MirageSandbox(
+                    timeout=_TIMEOUT,
+                    workdir=workdir,
+                    resources={"/": RAMVFS(capacity=100_000)},
+                )
+            held = await sandbox.walk_files()
+            self.assertEqual(len(held), 2)
+            self.assertEqual(sorted(sandbox.fork_base), held)
+            self.assertEqual(sandbox.changes(), {"written": [], "deleted": []})
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+
 
 @unittest.skipUnless(_NAMESPACES_OK, _NS_REASON)
 class MirageSandboxConfineTest(_SandboxTestCase):
