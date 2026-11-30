@@ -109,6 +109,7 @@ class CosineSimilarity(RewardFunctionWrapper):
         embedding_model=None,
         axis=-1,
         name="cosine_similarity",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -123,6 +124,7 @@ class CosineSimilarity(RewardFunctionWrapper):
             out_mask_pattern=out_mask_pattern,
             axis=axis,
             embedding_model=embedding_model,
+            description=description,
         )
         self.embedding_model = embedding_model
         self.axis = axis
@@ -134,6 +136,7 @@ class CosineSimilarity(RewardFunctionWrapper):
             ),
             "axis": self.axis,
             "name": self.name,
+            "description": self.description,
             "in_mask": self.in_mask,
             "out_mask": self.out_mask,
             "in_mask_pattern": self.in_mask_pattern,

@@ -70,6 +70,7 @@ class Sum(Metric):
     def __init__(
         self,
         name="sum",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -81,6 +82,7 @@ class Sum(Metric):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self.total = self.add_variable(
             data_model=Total,
@@ -146,6 +148,7 @@ class Mean(Metric):
     def __init__(
         self,
         name="mean",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -157,6 +160,7 @@ class Mean(Metric):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self.total_with_count = self.add_variable(
             data_model=TotalWithCount, name="total_with_count"
@@ -205,8 +209,8 @@ class RewardTracker(Metric):
         name (str): Optional name of the tracker.
     """
 
-    def __init__(self, reduction="mean", name="reward"):
-        super().__init__(name=name)
+    def __init__(self, reduction="mean", name="reward", description=None):
+        super().__init__(name=name, description=description)
         self.reduction = reduction
         self.stats = self.add_variable(data_model=RewardStats, name="total_with_count")
 
@@ -282,6 +286,7 @@ class MeanMetricWrapper(Mean):
         self,
         fn,
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -294,10 +299,11 @@ class MeanMetricWrapper(Mean):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self._fn = fn
         self._fn_kwargs = kwargs
-        if type(self) is MeanMetricWrapper:
+        if description is None and type(self) is MeanMetricWrapper:
             self.description = docstring_summary(fn)
 
     async def update_state(self, y_true, y_pred, x=None):

@@ -80,6 +80,7 @@ class RewardFunctionWrapper(Reward):
         fn,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -93,10 +94,11 @@ class RewardFunctionWrapper(Reward):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         check_async_reward_fn(fn, self.__class__.__name__)
         self.fn = fn
-        if type(self) is RewardFunctionWrapper:
+        if description is None and type(self) is RewardFunctionWrapper:
             self.description = docstring_summary(fn)
         self._fn_kwargs = kwargs
 
@@ -260,6 +262,7 @@ class ProgramAsJudge(Reward):
         program,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -272,9 +275,10 @@ class ProgramAsJudge(Reward):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self.program = program
-        if type(self) is ProgramAsJudge:
+        if description is None and type(self) is ProgramAsJudge:
             self.description = program.description
         for name in (in_mask or []) + (out_mask or []):
             if not name.startswith(("input_", "output_", "gold_")):

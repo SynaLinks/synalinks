@@ -58,3 +58,19 @@ class DocstringSummaryTest(testing.TestCase):
         program.description = "Grades answers against the gold label."
         judge = synalinks.rewards.ProgramAsJudge(program=program)
         self.assertEqual(judge.description, "Grades answers against the gold label.")
+
+    def test_description_argument_overrides_and_round_trips(self):
+        for namespace in (synalinks.rewards, synalinks.metrics):
+            for name, obj in vars(namespace).items():
+                if not inspect.isclass(obj):
+                    continue
+                with self.subTest(name=f"{namespace.__name__}.{name}"):
+                    self.assertIn("description", inspect.signature(obj).parameters)
+                    try:
+                        instance = obj(description="Custom.")
+                    except (TypeError, ValueError):
+                        continue  # Needs constructor arguments (fn, language_model...).
+                    self.assertEqual(instance.description, "Custom.")
+                    config = instance.get_config()
+                    self.assertEqual(config["description"], "Custom.")
+                    self.assertEqual(obj.from_config(config).description, "Custom.")

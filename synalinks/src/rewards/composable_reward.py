@@ -47,6 +47,7 @@ class ComposableReward(Reward):
         rewards,
         weights=None,
         name="composable_reward",
+        description=None,
         reduction="mean",
         in_mask=None,
         out_mask=None,
@@ -62,6 +63,7 @@ class ComposableReward(Reward):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if not rewards:
             raise ValueError("`rewards` is required and must not be empty.")

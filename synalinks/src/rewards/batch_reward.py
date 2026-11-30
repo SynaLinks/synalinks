@@ -135,6 +135,7 @@ class BatchRewardFunctionWrapper(BatchReward):
         fn,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -148,10 +149,11 @@ class BatchRewardFunctionWrapper(BatchReward):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         check_async_reward_fn(fn, self.__class__.__name__)
         self.fn = fn
-        if type(self) is BatchRewardFunctionWrapper:
+        if description is None and type(self) is BatchRewardFunctionWrapper:
             self.description = docstring_summary(fn)
         self._fn_kwargs = kwargs
 

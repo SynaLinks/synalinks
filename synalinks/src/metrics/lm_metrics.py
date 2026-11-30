@@ -104,8 +104,8 @@ class InputTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="input_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="input_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("prompt_tokens"))
@@ -126,8 +126,8 @@ class OutputTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="output_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="output_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("completion_tokens"))
@@ -148,8 +148,8 @@ class TotalTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="total_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="total_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -170,8 +170,8 @@ class AvgInputTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_input_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_input_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -195,8 +195,8 @@ class AvgOutputTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_output_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_output_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -220,8 +220,8 @@ class AvgTotalTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_total_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_total_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -247,8 +247,8 @@ class AvgCachedTokensPerCall(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="avg_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_cached_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -272,8 +272,8 @@ class AvgCacheCreationTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_cache_creation_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_cache_creation_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -297,8 +297,8 @@ class AvgReasoningTokensPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reasoning_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reasoning_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -324,8 +324,8 @@ class TokensPerSecond(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -354,8 +354,8 @@ class Throughput(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -385,8 +385,8 @@ class AvgLatency(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -410,8 +410,8 @@ class Cost(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="cost"):
-        super().__init__(name=name)
+    def __init__(self, name="cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -432,8 +432,8 @@ class AvgCostPerCall(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -463,8 +463,8 @@ class CachedTokens(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -488,8 +488,8 @@ class CacheCreationTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="cache_creation_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="cache_creation_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cache_creation_tokens"))
@@ -515,8 +515,8 @@ class CacheHitRate(LMOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -544,8 +544,8 @@ class ReasoningTokens(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reasoning_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reasoning_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("reasoning_tokens"))
@@ -570,8 +570,8 @@ class ReasoningTokenShare(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reasoning_token_share"):
-        super().__init__(name=name)
+    def __init__(self, name="reasoning_token_share", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         completion = self._delta("completion_tokens")
@@ -595,8 +595,8 @@ class FailedCalls(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -617,8 +617,8 @@ class FallbackActivations(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -642,8 +642,8 @@ class ErrorRate(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")
@@ -675,8 +675,8 @@ class AvgTimeToFirstToken(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_time_to_first_token"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_time_to_first_token", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("streaming_calls")
@@ -707,8 +707,8 @@ class AvgTimeToLastToken(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_time_to_last_token"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_time_to_last_token", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("streaming_calls")
@@ -742,8 +742,8 @@ class AvgTrajectoryTimeToFirstToken(LMOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_trajectory_time_to_first_token"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_trajectory_time_to_first_token", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("trajectory_calls")
@@ -798,8 +798,8 @@ class RewardInputTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_input_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_input_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("prompt_tokens"))
@@ -820,8 +820,8 @@ class RewardOutputTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_output_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_output_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("completion_tokens"))
@@ -842,8 +842,8 @@ class RewardTotalTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_total_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_total_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -864,8 +864,8 @@ class AvgRewardInputTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_input_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_input_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -889,8 +889,8 @@ class AvgRewardOutputTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_output_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_output_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -914,8 +914,8 @@ class AvgRewardTotalTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_total_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_total_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -941,8 +941,8 @@ class AvgRewardCachedTokensPerCall(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="avg_reward_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_cached_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -966,8 +966,10 @@ class AvgRewardCacheCreationTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_cache_creation_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(
+        self, name="avg_reward_cache_creation_tokens_per_call", description=None
+    ):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -991,8 +993,8 @@ class AvgRewardReasoningTokensPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_reasoning_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_reasoning_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1018,8 +1020,8 @@ class RewardTokensPerSecond(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1045,8 +1047,8 @@ class RewardThroughput(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1070,8 +1072,8 @@ class AvgRewardLatency(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1095,8 +1097,8 @@ class RewardCost(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -1117,8 +1119,8 @@ class AvgRewardCostPerCall(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1144,8 +1146,8 @@ class RewardCachedTokens(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -1166,8 +1168,8 @@ class RewardCacheCreationTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_cache_creation_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cache_creation_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cache_creation_tokens"))
@@ -1190,8 +1192,8 @@ class RewardCacheHitRate(LMRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -1215,8 +1217,8 @@ class RewardReasoningTokens(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_reasoning_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_reasoning_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("reasoning_tokens"))
@@ -1237,8 +1239,8 @@ class RewardReasoningTokenShare(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_reasoning_token_share"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_reasoning_token_share", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         completion = self._delta("completion_tokens")
@@ -1262,8 +1264,8 @@ class RewardFailedCalls(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -1284,8 +1286,8 @@ class RewardFallbackActivations(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -1306,8 +1308,8 @@ class RewardErrorRate(LMRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")
@@ -1365,8 +1367,8 @@ class OptimizerInputTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_input_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_input_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("prompt_tokens"))
@@ -1387,8 +1389,8 @@ class OptimizerOutputTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_output_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_output_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("completion_tokens"))
@@ -1409,8 +1411,8 @@ class OptimizerTotalTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_total_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_total_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -1431,8 +1433,8 @@ class AvgOptimizerInputTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_input_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_input_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1456,8 +1458,8 @@ class AvgOptimizerOutputTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_output_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_output_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1481,8 +1483,8 @@ class AvgOptimizerTotalTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_total_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_total_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1508,8 +1510,8 @@ class AvgOptimizerCachedTokensPerCall(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="avg_optimizer_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_cached_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1533,8 +1535,10 @@ class AvgOptimizerCacheCreationTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_cache_creation_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(
+        self, name="avg_optimizer_cache_creation_tokens_per_call", description=None
+    ):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1558,8 +1562,8 @@ class AvgOptimizerReasoningTokensPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_reasoning_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_reasoning_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1585,8 +1589,8 @@ class OptimizerTokensPerSecond(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1612,8 +1616,8 @@ class OptimizerThroughput(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1637,8 +1641,8 @@ class AvgOptimizerLatency(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1662,8 +1666,8 @@ class OptimizerCost(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -1684,8 +1688,8 @@ class AvgOptimizerCostPerCall(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls") + self._delta("failed_calls")
@@ -1711,8 +1715,8 @@ class OptimizerCachedTokens(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -1733,8 +1737,8 @@ class OptimizerCacheCreationTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_cache_creation_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cache_creation_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cache_creation_tokens"))
@@ -1757,8 +1761,8 @@ class OptimizerCacheHitRate(LMOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -1782,8 +1786,8 @@ class OptimizerReasoningTokens(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_reasoning_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_reasoning_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("reasoning_tokens"))
@@ -1804,8 +1808,8 @@ class OptimizerReasoningTokenShare(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_reasoning_token_share"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_reasoning_token_share", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         completion = self._delta("completion_tokens")
@@ -1829,8 +1833,8 @@ class OptimizerFailedCalls(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -1851,8 +1855,8 @@ class OptimizerFallbackActivations(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -1873,8 +1877,8 @@ class OptimizerErrorRate(LMOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")

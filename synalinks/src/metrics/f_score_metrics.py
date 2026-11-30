@@ -92,6 +92,7 @@ class FBetaScore(Metric):
         average=None,
         beta=1.0,
         name="fbeta_score",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -103,6 +104,7 @@ class FBetaScore(Metric):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if average not in (None, "micro", "macro", "weighted"):
             raise ValueError(
@@ -285,6 +287,7 @@ class F1Score(FBetaScore):
         self,
         average=None,
         name="f1_score",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -298,6 +301,7 @@ class F1Score(FBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
 
     def get_config(self):
@@ -410,6 +414,7 @@ class BinaryFBetaScore(FBetaScore):
         beta=1.0,
         threshold=0.5,
         name="binary_fbeta_score",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -423,6 +428,7 @@ class BinaryFBetaScore(FBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if not isinstance(threshold, float):
             raise ValueError(
@@ -559,6 +565,7 @@ class BinaryF1Score(BinaryFBetaScore):
         average=None,
         threshold=0.5,
         name="binary_f1_score",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -573,6 +580,7 @@ class BinaryF1Score(BinaryFBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
 
     def get_config(self):
@@ -693,6 +701,7 @@ class CategoricalFBetaScore(FBetaScore):
         beta=1.0,
         labels=None,
         name="categorical_fbeta_score",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -706,6 +715,7 @@ class CategoricalFBetaScore(FBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if labels is not None:
             labels = [str(label) for label in labels]
@@ -875,6 +885,7 @@ class CategoricalF1Score(CategoricalFBetaScore):
         average=None,
         labels=None,
         name="categorical_f1_score",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -889,6 +900,7 @@ class CategoricalF1Score(CategoricalFBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
 
     def get_config(self):

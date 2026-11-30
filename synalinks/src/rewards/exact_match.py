@@ -56,6 +56,7 @@ class ExactMatch(RewardFunctionWrapper):
     def __init__(
         self,
         name="exact_match",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -68,11 +69,13 @@ class ExactMatch(RewardFunctionWrapper):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
 
     def get_config(self):
         return {
             "name": self.name,
+            "description": self.description,
             "in_mask": self.in_mask,
             "out_mask": self.out_mask,
             "in_mask_pattern": self.in_mask_pattern,

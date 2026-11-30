@@ -54,6 +54,7 @@ class Reward(SynalinksSaveable):
     def __init__(
         self,
         name=None,
+        description=None,
         reduction="mean",
         in_mask=None,
         out_mask=None,
@@ -61,7 +62,7 @@ class Reward(SynalinksSaveable):
         out_mask_pattern=None,
     ):
         self.name = name or auto_name(self.__class__.__name__)
-        self.description = docstring_summary(self)
+        self.description = docstring_summary(self) if description is None else description
         self.reduction = standardize_reduction(reduction)
         self.in_mask = in_mask
         self.out_mask = out_mask
@@ -111,6 +112,7 @@ class Reward(SynalinksSaveable):
     def get_config(self):
         return {
             "name": self.name,
+            "description": self.description,
             "reduction": self.reduction,
             "in_mask": self.in_mask,
             "out_mask": self.out_mask,

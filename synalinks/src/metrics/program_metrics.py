@@ -53,8 +53,8 @@ class ProgramOperationalMetric(Metric):
     _phase = "inference"
     direction = "down"
 
-    def __init__(self, name=None):
-        super().__init__(name=name)
+    def __init__(self, name=None, description=None):
+        super().__init__(name=name, description=description)
         self._program = None
         self._language_models = []
         self._embedding_models = []
@@ -118,7 +118,7 @@ class ProgramOperationalMetric(Metric):
         raise NotImplementedError
 
     def get_config(self):
-        return {"name": self.name}
+        return {"name": self.name, "description": self.description}
 
 
 @synalinks_export("synalinks.metrics.ProgramCalls")
@@ -139,8 +139,8 @@ class ProgramCalls(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="program_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta_program("invocations"))
@@ -165,8 +165,8 @@ class ProgramElapsedTime(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_elapsed_time"):
-        super().__init__(name=name)
+    def __init__(self, name="program_elapsed_time", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta_program("invocation_elapsed_s"))
@@ -189,8 +189,8 @@ class ProgramCallsPerSecond(ProgramOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="program_calls_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="program_calls_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         # Wall clock, not summed per-call time: batch calls run concurrently.
@@ -221,8 +221,8 @@ class ProgramCost(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="program_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def _read_model_cost(self):
         models = self._language_models + self._embedding_models
@@ -250,8 +250,8 @@ class ProgramAvgCostPerInvocation(ProgramOperationalMetric):
     ```
     """
 
-    def __init__(self, name="program_avg_cost_per_invocation"):
-        super().__init__(name=name)
+    def __init__(self, name="program_avg_cost_per_invocation", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta_program("invocations")

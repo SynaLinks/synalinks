@@ -48,6 +48,7 @@ class Precision(FBetaScore):
         self,
         average=None,
         name="precision",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -61,6 +62,7 @@ class Precision(FBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self._formula = "precision"
 
@@ -110,6 +112,7 @@ class Recall(FBetaScore):
         self,
         average=None,
         name="recall",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -123,6 +126,7 @@ class Recall(FBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self._formula = "recall"
 
@@ -168,6 +172,7 @@ class BinaryPrecision(BinaryFBetaScore):
         average=None,
         threshold=0.5,
         name="binary_precision",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -182,6 +187,7 @@ class BinaryPrecision(BinaryFBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self._formula = "precision"
 
@@ -224,6 +230,7 @@ class BinaryRecall(BinaryFBetaScore):
         average=None,
         threshold=0.5,
         name="binary_recall",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -238,6 +245,7 @@ class BinaryRecall(BinaryFBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self._formula = "recall"
 
@@ -281,6 +289,7 @@ class CategoricalPrecision(CategoricalFBetaScore):
         average=None,
         labels=None,
         name="categorical_precision",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -295,6 +304,7 @@ class CategoricalPrecision(CategoricalFBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self._formula = "precision"
 
@@ -338,6 +348,7 @@ class CategoricalRecall(CategoricalFBetaScore):
         average=None,
         labels=None,
         name="categorical_recall",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -352,6 +363,7 @@ class CategoricalRecall(CategoricalFBetaScore):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         self._formula = "recall"
 

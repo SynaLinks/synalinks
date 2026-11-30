@@ -23,6 +23,7 @@ class _RubricPreset(RubricsAsJudge):
         score_type=None,
         reduction="mean",
         name=None,
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -44,6 +45,7 @@ class _RubricPreset(RubricsAsJudge):
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
             decision_model=decision_model,
+            description=description,
         )
 
 

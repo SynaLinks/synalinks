@@ -80,6 +80,7 @@ class Accuracy(Metric):
         self,
         average=None,
         name="accuracy",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -91,6 +92,7 @@ class Accuracy(Metric):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if average not in (None, "micro", "macro", "weighted"):
             raise ValueError(
@@ -264,6 +266,7 @@ class BinaryAccuracy(Accuracy):
         average=None,
         threshold=0.5,
         name="binary_accuracy",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -276,6 +279,7 @@ class BinaryAccuracy(Accuracy):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if not isinstance(threshold, float):
             raise ValueError(
@@ -437,6 +441,7 @@ class CategoricalAccuracy(Accuracy):
         average=None,
         labels=None,
         name="categorical_accuracy",
+        description=None,
         in_mask=None,
         out_mask=None,
         in_mask_pattern=None,
@@ -449,6 +454,7 @@ class CategoricalAccuracy(Accuracy):
             out_mask=out_mask,
             in_mask_pattern=in_mask_pattern,
             out_mask_pattern=out_mask_pattern,
+            description=description,
         )
         if labels is not None:
             labels = [str(label) for label in labels]

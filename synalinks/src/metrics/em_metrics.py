@@ -86,8 +86,8 @@ class EmbeddingTokens(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="embedding_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -108,8 +108,8 @@ class EmbeddingVectors(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="embedding_vectors"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_vectors", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("vectors"))
@@ -130,8 +130,8 @@ class EmbeddingCost(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="embedding_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -154,8 +154,8 @@ class EmbeddingThroughput(EmbeddingModelOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="embedding_throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -185,8 +185,8 @@ class AvgEmbeddingLatency(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_embedding_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_embedding_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -212,8 +212,8 @@ class EmbeddingTokensPerSecond(EmbeddingModelOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="embedding_tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -239,8 +239,8 @@ class EmbeddingVectorsPerSecond(EmbeddingModelOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="embedding_vectors_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_vectors_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -264,8 +264,8 @@ class AvgEmbeddingTokensPerCall(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_embedding_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_embedding_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -289,8 +289,8 @@ class AvgEmbeddingVectorsPerCall(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_embedding_vectors_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_embedding_vectors_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -314,8 +314,8 @@ class AvgEmbeddingCostPerCall(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_embedding_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_embedding_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -341,8 +341,8 @@ class AvgEmbeddingCachedTokensPerCall(EmbeddingModelOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="avg_embedding_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_embedding_cached_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -368,8 +368,8 @@ class EmbeddingCachedTokens(EmbeddingModelOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="embedding_cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -392,8 +392,8 @@ class EmbeddingCacheHitRate(EmbeddingModelOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="embedding_cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -417,8 +417,8 @@ class EmbeddingFailedCalls(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="embedding_failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -439,8 +439,8 @@ class EmbeddingFallbackActivations(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="embedding_fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -461,8 +461,8 @@ class EmbeddingErrorRate(EmbeddingModelOperationalMetric):
     ```
     """
 
-    def __init__(self, name="embedding_error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="embedding_error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")
@@ -515,8 +515,8 @@ class RewardEmbeddingTokens(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_embedding_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -537,8 +537,8 @@ class RewardEmbeddingVectors(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_embedding_vectors"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_vectors", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("vectors"))
@@ -559,8 +559,8 @@ class RewardEmbeddingCost(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_embedding_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -583,8 +583,8 @@ class RewardEmbeddingThroughput(EmbeddingModelRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_embedding_throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -608,8 +608,8 @@ class AvgRewardEmbeddingLatency(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_embedding_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_embedding_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -635,8 +635,8 @@ class RewardEmbeddingTokensPerSecond(EmbeddingModelRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_embedding_tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -662,8 +662,8 @@ class RewardEmbeddingVectorsPerSecond(EmbeddingModelRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_embedding_vectors_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_vectors_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -687,8 +687,8 @@ class AvgRewardEmbeddingTokensPerCall(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_embedding_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_embedding_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -712,8 +712,8 @@ class AvgRewardEmbeddingVectorsPerCall(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_embedding_vectors_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_embedding_vectors_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -737,8 +737,8 @@ class AvgRewardEmbeddingCostPerCall(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_reward_embedding_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_reward_embedding_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -764,8 +764,10 @@ class AvgRewardEmbeddingCachedTokensPerCall(EmbeddingModelRewardsOperationalMetr
 
     direction = "up"
 
-    def __init__(self, name="avg_reward_embedding_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(
+        self, name="avg_reward_embedding_cached_tokens_per_call", description=None
+    ):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -791,8 +793,8 @@ class RewardEmbeddingCachedTokens(EmbeddingModelRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_embedding_cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -815,8 +817,8 @@ class RewardEmbeddingCacheHitRate(EmbeddingModelRewardsOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="reward_embedding_cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -840,8 +842,8 @@ class RewardEmbeddingFailedCalls(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_embedding_failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -862,8 +864,8 @@ class RewardEmbeddingFallbackActivations(EmbeddingModelRewardsOperationalMetric)
     ```
     """
 
-    def __init__(self, name="reward_embedding_fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -884,8 +886,8 @@ class RewardEmbeddingErrorRate(EmbeddingModelRewardsOperationalMetric):
     ```
     """
 
-    def __init__(self, name="reward_embedding_error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="reward_embedding_error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")
@@ -938,8 +940,8 @@ class OptimizerEmbeddingTokens(EmbeddingModelOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_embedding_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("tokens"))
@@ -960,8 +962,8 @@ class OptimizerEmbeddingVectors(EmbeddingModelOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_embedding_vectors"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_vectors", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("vectors"))
@@ -982,8 +984,8 @@ class OptimizerEmbeddingCost(EmbeddingModelOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_embedding_cost"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_cost", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return float(self._delta("cost"))
@@ -1006,8 +1008,8 @@ class OptimizerEmbeddingThroughput(EmbeddingModelOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_embedding_throughput"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_throughput", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1031,8 +1033,8 @@ class AvgOptimizerEmbeddingLatency(EmbeddingModelOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="avg_optimizer_embedding_latency"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_embedding_latency", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -1058,8 +1060,8 @@ class OptimizerEmbeddingTokensPerSecond(EmbeddingModelOptimizersOperationalMetri
 
     direction = "up"
 
-    def __init__(self, name="optimizer_embedding_tokens_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_tokens_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1085,8 +1087,8 @@ class OptimizerEmbeddingVectorsPerSecond(EmbeddingModelOptimizersOperationalMetr
 
     direction = "up"
 
-    def __init__(self, name="optimizer_embedding_vectors_per_second"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_vectors_per_second", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         wall = self._wall_clock_delta()
@@ -1110,8 +1112,8 @@ class AvgOptimizerEmbeddingTokensPerCall(EmbeddingModelOptimizersOperationalMetr
     ```
     """
 
-    def __init__(self, name="avg_optimizer_embedding_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_embedding_tokens_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -1135,8 +1137,8 @@ class AvgOptimizerEmbeddingVectorsPerCall(EmbeddingModelOptimizersOperationalMet
     ```
     """
 
-    def __init__(self, name="avg_optimizer_embedding_vectors_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_embedding_vectors_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -1160,8 +1162,8 @@ class AvgOptimizerEmbeddingCostPerCall(EmbeddingModelOptimizersOperationalMetric
     ```
     """
 
-    def __init__(self, name="avg_optimizer_embedding_cost_per_call"):
-        super().__init__(name=name)
+    def __init__(self, name="avg_optimizer_embedding_cost_per_call", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -1187,8 +1189,10 @@ class AvgOptimizerEmbeddingCachedTokensPerCall(EmbeddingModelOptimizersOperation
 
     direction = "up"
 
-    def __init__(self, name="avg_optimizer_embedding_cached_tokens_per_call"):
-        super().__init__(name=name)
+    def __init__(
+        self, name="avg_optimizer_embedding_cached_tokens_per_call", description=None
+    ):
+        super().__init__(name=name, description=description)
 
     def result(self):
         calls = self._delta("calls")
@@ -1214,8 +1218,8 @@ class OptimizerEmbeddingCachedTokens(EmbeddingModelOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_embedding_cached_tokens"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_cached_tokens", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("cached_tokens"))
@@ -1238,8 +1242,8 @@ class OptimizerEmbeddingCacheHitRate(EmbeddingModelOptimizersOperationalMetric):
 
     direction = "up"
 
-    def __init__(self, name="optimizer_embedding_cache_hit_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_cache_hit_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         prompt = self._delta("prompt_tokens")
@@ -1263,8 +1267,8 @@ class OptimizerEmbeddingFailedCalls(EmbeddingModelOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_embedding_failed_calls"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_failed_calls", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("failed_calls"))
@@ -1285,8 +1289,8 @@ class OptimizerEmbeddingFallbackActivations(EmbeddingModelOptimizersOperationalM
     ```
     """
 
-    def __init__(self, name="optimizer_embedding_fallback_activations"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_fallback_activations", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         return int(self._delta("fallback_activations"))
@@ -1307,8 +1311,8 @@ class OptimizerEmbeddingErrorRate(EmbeddingModelOptimizersOperationalMetric):
     ```
     """
 
-    def __init__(self, name="optimizer_embedding_error_rate"):
-        super().__init__(name=name)
+    def __init__(self, name="optimizer_embedding_error_rate", description=None):
+        super().__init__(name=name, description=description)
 
     def result(self):
         failed = self._delta("failed_calls")

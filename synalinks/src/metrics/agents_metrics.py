@@ -80,8 +80,9 @@ class SampledRewardMetric(BatchMetric):
         reward=None,
         pass_threshold=1.0,
         name=None,
+        description=None,
     ):
-        super().__init__(name=name)
+        super().__init__(name=name, description=description)
         if reward is None:
             # Lazy import: `rewards` pulls in `modules`, which would create a
             # circular import if done at module load time.
@@ -140,6 +141,7 @@ class SampledRewardMetric(BatchMetric):
     def get_config(self):
         return {
             "name": self.name,
+            "description": self.description,
             "k": self.k,
             "reward": serialization_lib.serialize_synalinks_object(self.reward),
             "pass_threshold": self.pass_threshold,
@@ -225,8 +227,16 @@ class PassAtK(SampledRewardMetric):
         name (str): Optional. Name of the metric instance.
     """
 
-    def __init__(self, k=1, reward=None, pass_threshold=1.0, name="pass_at_k"):
-        super().__init__(k=k, reward=reward, pass_threshold=pass_threshold, name=name)
+    def __init__(
+        self, k=1, reward=None, pass_threshold=1.0, name="pass_at_k", description=None
+    ):
+        super().__init__(
+            k=k,
+            reward=reward,
+            pass_threshold=pass_threshold,
+            name=name,
+            description=description,
+        )
 
     def _estimate(self, n, c):
         k = min(self.k, n)
@@ -308,8 +318,16 @@ class PassHatK(SampledRewardMetric):
         name (str): Optional. Name of the metric instance.
     """
 
-    def __init__(self, k=1, reward=None, pass_threshold=1.0, name="pass_hat_k"):
-        super().__init__(k=k, reward=reward, pass_threshold=pass_threshold, name=name)
+    def __init__(
+        self, k=1, reward=None, pass_threshold=1.0, name="pass_hat_k", description=None
+    ):
+        super().__init__(
+            k=k,
+            reward=reward,
+            pass_threshold=pass_threshold,
+            name=name,
+            description=description,
+        )
 
     def _estimate(self, n, c):
         k = min(self.k, n)
@@ -394,8 +412,16 @@ class GapK(SampledRewardMetric):
 
     direction = "down"
 
-    def __init__(self, k=1, reward=None, pass_threshold=1.0, name="gap_k"):
-        super().__init__(k=k, reward=reward, pass_threshold=pass_threshold, name=name)
+    def __init__(
+        self, k=1, reward=None, pass_threshold=1.0, name="gap_k", description=None
+    ):
+        super().__init__(
+            k=k,
+            reward=reward,
+            pass_threshold=pass_threshold,
+            name=name,
+            description=description,
+        )
 
     def _estimate(self, n, c):
         return PassAtK._estimate(self, n, c) - PassHatK._estimate(self, n, c)
