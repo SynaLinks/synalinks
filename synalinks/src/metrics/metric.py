@@ -14,7 +14,7 @@ from synalinks.src.utils.tracking import Tracker
 
 @synalinks_export(["synalinks.Metric", "synalinks.metrics.Metric"])
 class Metric(SynalinksSaveable):
-    """Metric base class: all synalinks metrics inherit from this class.
+    """Per-sample metric base; subclass it, or BatchMetric if it needs the batch.
 
     During `fit()` / `evaluate()`, an `update_state()` that also declares an `x`
     argument receives the program's inputs (per sample, or the batch's list for

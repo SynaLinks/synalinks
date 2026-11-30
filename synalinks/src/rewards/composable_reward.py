@@ -17,7 +17,7 @@ from synalinks.src.utils.python_utils import accepts_argument
     ]
 )
 class ComposableReward(Reward):
-    """Compose multiple rewards into one weighted reward.
+    """Weighted mix of rewards; use to trade off objectives, not with BatchRewards.
 
     `ComposableReward` evaluates each child reward and combines them according to
     `reduction`. The child rewards keep their own masks, while this reward owns

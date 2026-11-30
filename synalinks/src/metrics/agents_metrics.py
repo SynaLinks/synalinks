@@ -161,7 +161,7 @@ class SampledRewardMetric(BatchMetric):
     ]
 )
 class PassAtK(SampledRewardMetric):
-    """``pass@k``: fraction of problems solved in *at least one* of k samples.
+    """pass@k, solved in at least one of k samples; measures capability, batch_size=k.
 
     A batched metric: each batch is the ``k`` samples of one problem (set
     ``batch_size = k``). Uses the unbiased HumanEval estimator over the ``n``
@@ -244,7 +244,7 @@ class PassAtK(SampledRewardMetric):
     ]
 )
 class PassHatK(SampledRewardMetric):
-    """``pass^k``: fraction of problems solved in *all* k samples (consistency).
+    """pass^k, solved in all k samples; measures consistency, set batch_size=k.
 
     A batched metric (each batch is one problem's ``k`` samples). Unbiased
     estimator of the probability that ``k`` samples drawn (without replacement)
@@ -325,7 +325,7 @@ class PassHatK(SampledRewardMetric):
     ]
 )
 class GapK(SampledRewardMetric):
-    """``gap-k``: the reliability gap ``pass@k - pass^k``.
+    """pass@k minus pass^k; use to spot flaky programs, set batch_size=k.
 
     A batched metric (each batch is one problem's ``k`` samples). The flakiness
     between optimistic and consistent performance: ``0`` means a problem is

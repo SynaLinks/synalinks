@@ -446,7 +446,7 @@ class RubricsAsJudgeProgram(Module):
     ]
 )
 class RubricsAsJudge(ProgramAsJudge):
-    """Grade an answer against named criteria and combine them by weight.
+    """LM grades weighted criteria; use for multi-aspect quality, not one check.
 
     Args:
         language_model (LanguageModel): The language model that grades.

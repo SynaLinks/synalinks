@@ -11,7 +11,7 @@ from synalinks.src.utils.python_utils import accepts_argument
 
 @synalinks_export(["synalinks.BatchReward", "synalinks.rewards.BatchReward"])
 class BatchReward(Reward):
-    """Batched reward base class.
+    """Batch reward base; use when a sample's score depends on the rest of the batch.
 
     Subclasses receive the entire batch at once and must return one reward
     per sample. Use this when the reward needs cross-sample context (e.g.
@@ -87,7 +87,7 @@ class BatchReward(Reward):
 
 @synalinks_export("synalinks.rewards.BatchRewardFunctionWrapper")
 class BatchRewardFunctionWrapper(BatchReward):
-    """Wrap a stateless batched function into a ``BatchReward``.
+    """Wrap a batched function as a BatchReward; use for group-relative scores.
 
     The wrapped function receives the full batch and must return a
     ``list[float]`` of length ``batch_size``. It must be declared with

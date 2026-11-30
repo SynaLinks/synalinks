@@ -24,7 +24,7 @@ class AccuracyState(DataModel):
 
 @synalinks_export("synalinks.metrics.Accuracy")
 class Accuracy(Metric):
-    """Computes per-field token accuracy.
+    """Token Jaccard per field; use for short free-text QA, not labels or booleans.
 
     Formula (per field, Jaccard index over normalized tokens):
 
@@ -179,7 +179,7 @@ class Accuracy(Metric):
 
 @synalinks_export("synalinks.metrics.BinaryAccuracy")
 class BinaryAccuracy(Accuracy):
-    """Computes accuracy on binary structures.
+    """Accuracy on boolean fields; use for yes/no labels, not lists or text.
 
     Its output range is `[0, 1]`. It operates at a field level
     and can be used for **multi-class and multi-label classification**.
@@ -347,7 +347,7 @@ class BinaryAccuracy(Accuracy):
 
 @synalinks_export("synalinks.metrics.CategoricalAccuracy")
 class CategoricalAccuracy(Accuracy):
-    """Computes accuracy on list / categorical structures.
+    """Label-set Jaccard; use for classification or retrieval, not free text.
 
     Formula (per field, Jaccard index over label sets):
 

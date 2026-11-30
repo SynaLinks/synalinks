@@ -12,8 +12,7 @@ from synalinks.src.saving import serialization_lib
 
 @synalinks_export("synalinks.rewards.cosine_similarity")
 async def cosine_similarity(y_true, y_pred, embedding_model=None, axis=-1):
-    """
-    Computes the cosine similarity between `y_true` and `y_pred`.
+    """Embedding similarity; use for free-form text, not exact or numeric answers.
 
     Formula:
 
@@ -68,8 +67,7 @@ async def cosine_similarity(y_true, y_pred, embedding_model=None, axis=-1):
     ]
 )
 class CosineSimilarity(RewardFunctionWrapper):
-    """
-    Computes the cosine similarity between `y_true` and `y_pred`.
+    """Embedding similarity; use for free-form text, not exact or numeric answers.
 
     Formula:
 

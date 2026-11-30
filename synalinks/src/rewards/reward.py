@@ -16,7 +16,7 @@ from synalinks.src.utils.python_utils import accepts_argument
 
 @synalinks_export(["synalinks.Reward", "synalinks.rewards.Reward"])
 class Reward(SynalinksSaveable):
-    """Reward base class.
+    """Per-sample reward base; subclass it unless a score needs the whole batch.
 
     This is the class to subclass in order to create new custom rewards.
 

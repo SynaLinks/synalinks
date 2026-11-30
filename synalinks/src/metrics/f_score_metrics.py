@@ -28,7 +28,7 @@ class FBetaState(DataModel):
 
 @synalinks_export("synalinks.metrics.FBetaScore")
 class FBetaScore(Metric):
-    """Computes F-Beta score.
+    """Token F-beta on text; use for extractive QA, not labels or booleans.
 
     Formula:
 
@@ -227,7 +227,7 @@ class FBetaScore(Metric):
 
 @synalinks_export("synalinks.metrics.F1Score")
 class F1Score(FBetaScore):
-    """Computes F-1 Score.
+    """Token F1 on text; use for extractive QA, not labels or booleans.
 
     Formula:
 
@@ -313,7 +313,7 @@ class F1Score(FBetaScore):
 
 @synalinks_export("synalinks.metrics.BinaryFBetaScore")
 class BinaryFBetaScore(FBetaScore):
-    """Computes F-Beta score on binary structures.
+    """F-beta on boolean fields; use for imbalanced yes/no labels, not text.
 
     Formula:
 
@@ -498,7 +498,7 @@ class BinaryFBetaScore(FBetaScore):
 
 @synalinks_export("synalinks.metrics.BinaryF1Score")
 class BinaryF1Score(BinaryFBetaScore):
-    """Computes F-1 Score on binary structures.
+    """F1 on boolean fields; use for imbalanced yes/no labels, not text.
 
     Formula:
 
@@ -593,7 +593,7 @@ class BinaryF1Score(BinaryFBetaScore):
     ]
 )
 class CategoricalFBetaScore(FBetaScore):
-    """Computes F-Beta score on categorical (list / label) structures.
+    """F-beta on label sets; use for (multi-)label tasks, not free text.
 
     Formula:
 
@@ -803,7 +803,7 @@ ListFBetaScore = CategoricalFBetaScore
     ]
 )
 class CategoricalF1Score(CategoricalFBetaScore):
-    """Computes F-1 Score on categorical (list / label) structures.
+    """F1 on label sets; use for (multi-)label tasks, not free text.
 
     Formula:
     ```python

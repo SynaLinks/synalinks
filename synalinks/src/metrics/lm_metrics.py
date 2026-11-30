@@ -59,7 +59,7 @@ _TRACKED_SUFFIXES = (
     ]
 )
 class LMOperationalMetric(ModelOperationalMetric):
-    """Base class for `LanguageModel` runtime-counter metrics.
+    """LM counter metric base; subclass to add one, don't compile it directly.
 
     Subclasses set `_phase` to one of ``"inference"``, ``"reward"``, or
     ``"optimizer"`` to read from the corresponding counter set on each
@@ -91,7 +91,7 @@ class LMOperationalMetric(ModelOperationalMetric):
 
 @synalinks_export("synalinks.metrics.InputTokens")
 class InputTokens(LMOperationalMetric):
-    """Cumulated input (prompt) tokens consumed during this run.
+    """Prompt tokens; use to track prompt size, not to judge quality.
 
     Example:
 
@@ -113,7 +113,7 @@ class InputTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OutputTokens")
 class OutputTokens(LMOperationalMetric):
-    """Cumulated output (completion) tokens generated during this run.
+    """Completion tokens; use to track output length, not to judge quality.
 
     Example:
 
@@ -135,7 +135,7 @@ class OutputTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.TotalTokens")
 class TotalTokens(LMOperationalMetric):
-    """Cumulated total tokens (input + output) for this run.
+    """Total tokens; use to track token usage, not to judge quality.
 
     Example:
 
@@ -157,7 +157,7 @@ class TotalTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgInputTokensPerCall")
 class AvgInputTokensPerCall(LMOperationalMetric):
-    """Average input tokens per LM call over this run.
+    """Prompt tokens per call; use to spot prompt bloat, not to judge quality.
 
     Example:
 
@@ -182,7 +182,7 @@ class AvgInputTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOutputTokensPerCall")
 class AvgOutputTokensPerCall(LMOperationalMetric):
-    """Average output tokens per LM call over this run.
+    """Output tokens per call; use to spot verbosity, not to judge quality.
 
     Example:
 
@@ -207,7 +207,7 @@ class AvgOutputTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTotalTokensPerCall")
 class AvgTotalTokensPerCall(LMOperationalMetric):
-    """Average total tokens (input + output) per LM call over this run.
+    """Tokens per call; use to compare prompts, not to judge quality.
 
     Example:
 
@@ -232,7 +232,7 @@ class AvgTotalTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgCachedTokensPerCall")
 class AvgCachedTokensPerCall(LMOperationalMetric):
-    """Average cached prompt tokens per LM call over this run.
+    """Cached tokens per call; use to check caching, not to judge quality.
 
     Example:
 
@@ -259,7 +259,7 @@ class AvgCachedTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgCacheCreationTokensPerCall")
 class AvgCacheCreationTokensPerCall(LMOperationalMetric):
-    """Average cache-creation tokens per LM call over this run.
+    """Cache-write tokens per call; use to check cache cost, not to judge quality.
 
     Example:
 
@@ -284,7 +284,7 @@ class AvgCacheCreationTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgReasoningTokensPerCall")
 class AvgReasoningTokensPerCall(LMOperationalMetric):
-    """Average reasoning/thinking tokens per LM call over this run.
+    """Reasoning tokens per call; use to tune thinking, not to judge quality.
 
     Example:
 
@@ -309,7 +309,7 @@ class AvgReasoningTokensPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.TokensPerSecond")
 class TokensPerSecond(LMOperationalMetric):
-    """Throughput in total tokens per second over this run.
+    """Total tokens per second; use to measure LM speed, not to judge quality.
 
     Example:
 
@@ -336,7 +336,7 @@ class TokensPerSecond(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.Throughput")
 class Throughput(LMOperationalMetric):
-    """Throughput in output (completion) tokens per second over this run.
+    """Output tokens per second; use to measure LM speed, not to judge quality.
 
     Divides by the phase's wall-clock span, so it reflects concurrency.
     See `TokensPerSecond` for input + output tokens.
@@ -366,7 +366,7 @@ class Throughput(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgLatency")
 class AvgLatency(LMOperationalMetric):
-    """Average wall-clock latency in seconds per LM call over this run.
+    """Seconds per LM call; use to measure latency, not to judge quality.
 
     Computed as ``elapsed_s / (calls + failed_calls)``. Because ``elapsed_s``
     accumulates each call's own duration, this reports the mean per-call
@@ -397,7 +397,7 @@ class AvgLatency(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.Cost")
 class Cost(LMOperationalMetric):
-    """Cumulated provider cost (USD, as reported by litellm) for this run.
+    """Provider cost (USD); use to budget spend, not to judge quality.
 
     Example:
 
@@ -419,7 +419,7 @@ class Cost(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgCostPerCall")
 class AvgCostPerCall(LMOperationalMetric):
-    """Average provider cost per LM call over this run.
+    """USD per LM call; use to compare models, not to judge quality.
 
     Example:
 
@@ -444,7 +444,7 @@ class AvgCostPerCall(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.CachedTokens")
 class CachedTokens(LMOperationalMetric):
-    """Prompt tokens served from provider-side prompt cache during this run.
+    """Cached prompt tokens; use to check caching, not to judge quality.
 
     For Anthropic this is reported as `cache_read_input_tokens`; for OpenAI
     as `cached_tokens`. LiteLLM normalizes both into
@@ -472,7 +472,9 @@ class CachedTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.CacheCreationTokens")
 class CacheCreationTokens(LMOperationalMetric):
-    """Tokens written to the prompt cache during this run (Anthropic
+    """Prompt cache write tokens; use to check cache cost, not to judge quality.
+
+    Tokens written to the prompt cache during this run (Anthropic
     `cache_creation_input_tokens`; you pay a higher rate for these).
 
     Example:
@@ -495,7 +497,7 @@ class CacheCreationTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.CacheHitRate")
 class CacheHitRate(LMOperationalMetric):
-    """Fraction of prompt tokens served from cache: cached / prompt_tokens.
+    """Prompt cache hit rate; use to tune caching, not to judge quality.
 
     A high value here is one of the biggest cost levers; aim for 0.7+
     on a production workload with stable system prompts.
@@ -525,7 +527,9 @@ class CacheHitRate(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ReasoningTokens")
 class ReasoningTokens(LMOperationalMetric):
-    """Reasoning/thinking tokens produced during this run (Claude
+    """Reasoning tokens; use to track thinking cost, not to judge quality.
+
+    Reasoning/thinking tokens produced during this run (Claude
     extended thinking, OpenAI o-series). Not included in the visible
     completion content but billed as output tokens.
 
@@ -549,7 +553,9 @@ class ReasoningTokens(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ReasoningTokenShare")
 class ReasoningTokenShare(LMOperationalMetric):
-    """Fraction of completion tokens spent on reasoning:
+    """Reasoning share of output tokens; use to check a model thinks, not quality.
+
+    Fraction of completion tokens spent on reasoning:
     reasoning_tokens / completion_tokens. Signals whether a thinking
     model is actually thinking on the workload.
 
@@ -576,7 +582,7 @@ class ReasoningTokenShare(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.FailedCalls")
 class FailedCalls(LMOperationalMetric):
-    """LM calls that exhausted all retries and ultimately failed this run.
+    """Failed LM calls; use to watch reliability, not to judge quality.
 
     Example:
 
@@ -598,7 +604,7 @@ class FailedCalls(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.FallbackActivations")
 class FallbackActivations(LMOperationalMetric):
-    """Times a failed LM call triggered its `fallback` chain this run.
+    """Fallback chain activations; use to watch providers, not to judge quality.
 
     Example:
 
@@ -620,7 +626,7 @@ class FallbackActivations(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.ErrorRate")
 class ErrorRate(LMOperationalMetric):
-    """Fraction of LM calls that failed: failed / (succeeded + failed).
+    """LM error rate; use to watch reliability, not to judge quality.
 
     The headline reliability signal: successful calls bump `calls`, failures
     bump `failed_calls`.
@@ -649,7 +655,7 @@ class ErrorRate(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTimeToFirstToken")
 class AvgTimeToFirstToken(LMOperationalMetric):
-    """Average time-to-first-token (TTFT) in seconds over streamed LM calls.
+    """Mean time to first token of streamed calls; for UX latency, 0 unstreamed.
 
     Measured per streamed call as the wall-clock from the provider request
     start to the first non-empty chunk (content or reasoning), then averaged
@@ -681,7 +687,7 @@ class AvgTimeToFirstToken(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTimeToLastToken")
 class AvgTimeToLastToken(LMOperationalMetric):
-    """Average time-to-last-token (TTLT) in seconds over streamed LM calls.
+    """Mean time to last token of streamed calls; for UX latency, 0 unstreamed.
 
     Measured per streamed call as the wall-clock from the provider request
     start to the final non-empty chunk, then averaged over the streamed calls
@@ -713,7 +719,7 @@ class AvgTimeToLastToken(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgTrajectoryTimeToFirstToken")
 class AvgTrajectoryTimeToFirstToken(LMOperationalMetric):
-    """Average *whole-trajectory* time-to-first-token (s) for streamed agents.
+    """Mean agent time to first answer token; streamed agents only.
 
     Like `AvgTimeToFirstToken`, but the clock starts at the outermost agent's
     trajectory start rather than at the final LM request -- so it includes every
@@ -758,7 +764,7 @@ class AvgTrajectoryTimeToFirstToken(LMOperationalMetric):
     ]
 )
 class LMRewardsOperationalMetric(LMOperationalMetric):
-    """Base for LM metrics scoped to the reward-computation phase.
+    """Reward-phase LM counter base; subclass to add one, don't compile it.
 
     Reads from each bound LM's `reward_cumulated_*` counters, which the
     LM populates while `Trainer.compute_reward` is running.
@@ -779,7 +785,7 @@ class LMRewardsOperationalMetric(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardInputTokens")
 class RewardInputTokens(LMRewardsOperationalMetric):
-    """Input (prompt) tokens consumed by LM calls during reward computation.
+    """Reward-phase prompt tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -801,7 +807,7 @@ class RewardInputTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardOutputTokens")
 class RewardOutputTokens(LMRewardsOperationalMetric):
-    """Output tokens generated by LM calls during reward computation.
+    """Reward-phase completion tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -823,7 +829,7 @@ class RewardOutputTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardTotalTokens")
 class RewardTotalTokens(LMRewardsOperationalMetric):
-    """Total tokens consumed by LM calls during reward computation.
+    """Reward-phase total tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -845,7 +851,7 @@ class RewardTotalTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardInputTokensPerCall")
 class AvgRewardInputTokensPerCall(LMRewardsOperationalMetric):
-    """Average input tokens per LM call during reward computation.
+    """Reward-phase prompt tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -870,7 +876,7 @@ class AvgRewardInputTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardOutputTokensPerCall")
 class AvgRewardOutputTokensPerCall(LMRewardsOperationalMetric):
-    """Average output tokens per LM call during reward computation.
+    """Reward-phase output tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -895,7 +901,7 @@ class AvgRewardOutputTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardTotalTokensPerCall")
 class AvgRewardTotalTokensPerCall(LMRewardsOperationalMetric):
-    """Average total tokens per LM call during reward computation.
+    """Reward-phase tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -920,7 +926,7 @@ class AvgRewardTotalTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardCachedTokensPerCall")
 class AvgRewardCachedTokensPerCall(LMRewardsOperationalMetric):
-    """Average cached prompt tokens per LM call during reward computation.
+    """Reward-phase cached tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -947,7 +953,7 @@ class AvgRewardCachedTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardCacheCreationTokensPerCall")
 class AvgRewardCacheCreationTokensPerCall(LMRewardsOperationalMetric):
-    """Average cache-creation tokens per LM call during reward computation.
+    """Reward-phase cache-write tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -972,7 +978,7 @@ class AvgRewardCacheCreationTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardReasoningTokensPerCall")
 class AvgRewardReasoningTokensPerCall(LMRewardsOperationalMetric):
-    """Average reasoning tokens per LM call during reward computation.
+    """Reward-phase reasoning tokens per call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -997,7 +1003,7 @@ class AvgRewardReasoningTokensPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardTokensPerSecond")
 class RewardTokensPerSecond(LMRewardsOperationalMetric):
-    """Throughput in tokens per second during reward computation.
+    """Reward-phase total tokens per second; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1024,7 +1030,8 @@ class RewardTokensPerSecond(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardThroughput")
 class RewardThroughput(LMRewardsOperationalMetric):
-    """Output (completion) tokens per second during reward computation.
+    """Reward-phase output tokens per second; judge overhead, 0 without LM judges.
+
     Example:
 
     ```python
@@ -1050,7 +1057,7 @@ class RewardThroughput(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardLatency")
 class AvgRewardLatency(LMRewardsOperationalMetric):
-    """Average wall-clock latency (s) per LM call during reward computation.
+    """Reward-phase seconds per LM call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1075,7 +1082,7 @@ class AvgRewardLatency(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCost")
 class RewardCost(LMRewardsOperationalMetric):
-    """Provider cost (USD) of LM calls during reward computation.
+    """Reward-phase provider cost (USD); judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1097,7 +1104,7 @@ class RewardCost(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgRewardCostPerCall")
 class AvgRewardCostPerCall(LMRewardsOperationalMetric):
-    """Average LM-call cost during reward computation.
+    """Reward-phase uSD per LM call; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1122,7 +1129,7 @@ class AvgRewardCostPerCall(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCachedTokens")
 class RewardCachedTokens(LMRewardsOperationalMetric):
-    """Prompt tokens served from cache during reward computation.
+    """Reward-phase cached prompt tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1146,7 +1153,7 @@ class RewardCachedTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCacheCreationTokens")
 class RewardCacheCreationTokens(LMRewardsOperationalMetric):
-    """Tokens written to the prompt cache during reward computation.
+    """Reward-phase prompt cache write tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1168,7 +1175,7 @@ class RewardCacheCreationTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardCacheHitRate")
 class RewardCacheHitRate(LMRewardsOperationalMetric):
-    """Prompt cache hit rate during reward computation.
+    """Reward-phase prompt cache hit rate; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1195,7 +1202,7 @@ class RewardCacheHitRate(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardReasoningTokens")
 class RewardReasoningTokens(LMRewardsOperationalMetric):
-    """Reasoning tokens produced during reward computation.
+    """Reward-phase reasoning tokens; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1217,7 +1224,7 @@ class RewardReasoningTokens(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardReasoningTokenShare")
 class RewardReasoningTokenShare(LMRewardsOperationalMetric):
-    """Reasoning share of completion tokens during reward computation.
+    """Reward-phase reasoning share of output; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1242,7 +1249,7 @@ class RewardReasoningTokenShare(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardFailedCalls")
 class RewardFailedCalls(LMRewardsOperationalMetric):
-    """LM calls that failed during reward computation.
+    """Reward-phase failed LM calls; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1264,7 +1271,7 @@ class RewardFailedCalls(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardFallbackActivations")
 class RewardFallbackActivations(LMRewardsOperationalMetric):
-    """Fallback activations triggered during reward computation.
+    """Reward-phase fallback chain activations; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1286,7 +1293,7 @@ class RewardFallbackActivations(LMRewardsOperationalMetric):
 
 @synalinks_export("synalinks.metrics.RewardErrorRate")
 class RewardErrorRate(LMRewardsOperationalMetric):
-    """Fraction of LM calls that failed during reward computation.
+    """Reward-phase lM error rate; judge overhead, 0 without LM judges.
 
     Example:
 
@@ -1322,7 +1329,7 @@ class RewardErrorRate(LMRewardsOperationalMetric):
     ]
 )
 class LMOptimizersOperationalMetric(LMOperationalMetric):
-    """Base for LM metrics scoped to the optimizer phase.
+    """Optimizer-phase LM counter base; subclass to add one, don't compile it.
 
     Reads from each bound LM's `optimizer_cumulated_*` counters, which
     the LM populates while `Optimizer.optimize` is running (but not
@@ -1345,7 +1352,7 @@ class LMOptimizersOperationalMetric(LMOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerInputTokens")
 class OptimizerInputTokens(LMOptimizersOperationalMetric):
-    """Input (prompt) tokens consumed by LM calls during the optimizer step.
+    """Optimizer-phase prompt tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1367,7 +1374,7 @@ class OptimizerInputTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerOutputTokens")
 class OptimizerOutputTokens(LMOptimizersOperationalMetric):
-    """Output tokens generated by LM calls during the optimizer step.
+    """Optimizer-phase completion tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1389,7 +1396,7 @@ class OptimizerOutputTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerTotalTokens")
 class OptimizerTotalTokens(LMOptimizersOperationalMetric):
-    """Total tokens consumed by LM calls during the optimizer step.
+    """Optimizer-phase total tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1411,7 +1418,7 @@ class OptimizerTotalTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerInputTokensPerCall")
 class AvgOptimizerInputTokensPerCall(LMOptimizersOperationalMetric):
-    """Average input tokens per LM call during the optimizer step.
+    """Optimizer-phase prompt tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1436,7 +1443,7 @@ class AvgOptimizerInputTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerOutputTokensPerCall")
 class AvgOptimizerOutputTokensPerCall(LMOptimizersOperationalMetric):
-    """Average output tokens per LM call during the optimizer step.
+    """Optimizer-phase output tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1461,7 +1468,7 @@ class AvgOptimizerOutputTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerTotalTokensPerCall")
 class AvgOptimizerTotalTokensPerCall(LMOptimizersOperationalMetric):
-    """Average total tokens per LM call during the optimizer step.
+    """Optimizer-phase tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1486,7 +1493,7 @@ class AvgOptimizerTotalTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerCachedTokensPerCall")
 class AvgOptimizerCachedTokensPerCall(LMOptimizersOperationalMetric):
-    """Average cached prompt tokens per LM call during the optimizer step.
+    """Optimizer-phase cached tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1513,7 +1520,7 @@ class AvgOptimizerCachedTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerCacheCreationTokensPerCall")
 class AvgOptimizerCacheCreationTokensPerCall(LMOptimizersOperationalMetric):
-    """Average cache-creation tokens per LM call during the optimizer step.
+    """Optimizer-phase cache writes per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1538,7 +1545,7 @@ class AvgOptimizerCacheCreationTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerReasoningTokensPerCall")
 class AvgOptimizerReasoningTokensPerCall(LMOptimizersOperationalMetric):
-    """Average reasoning tokens per LM call during the optimizer step.
+    """Optimizer-phase reasoning tokens per call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1563,7 +1570,7 @@ class AvgOptimizerReasoningTokensPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerTokensPerSecond")
 class OptimizerTokensPerSecond(LMOptimizersOperationalMetric):
-    """Throughput in tokens per second during the optimizer step.
+    """Optimizer-phase total tokens per second; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1590,7 +1597,8 @@ class OptimizerTokensPerSecond(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerThroughput")
 class OptimizerThroughput(LMOptimizersOperationalMetric):
-    """Output (completion) tokens per second during the optimizer step.
+    """Optimizer-phase output tokens per second; optimizer overhead, 0 outside training.
+
     Example:
 
     ```python
@@ -1616,7 +1624,7 @@ class OptimizerThroughput(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerLatency")
 class AvgOptimizerLatency(LMOptimizersOperationalMetric):
-    """Average wall-clock latency (s) per LM call during the optimizer step.
+    """Optimizer-phase seconds per LM call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1641,7 +1649,7 @@ class AvgOptimizerLatency(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCost")
 class OptimizerCost(LMOptimizersOperationalMetric):
-    """Provider cost (USD) of LM calls during the optimizer step.
+    """Optimizer-phase provider cost (USD); optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1663,7 +1671,7 @@ class OptimizerCost(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.AvgOptimizerCostPerCall")
 class AvgOptimizerCostPerCall(LMOptimizersOperationalMetric):
-    """Average LM-call cost during the optimizer step.
+    """Optimizer-phase uSD per LM call; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1688,7 +1696,7 @@ class AvgOptimizerCostPerCall(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCachedTokens")
 class OptimizerCachedTokens(LMOptimizersOperationalMetric):
-    """Prompt tokens served from cache during the optimizer step.
+    """Optimizer-phase cached prompt tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1712,7 +1720,7 @@ class OptimizerCachedTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCacheCreationTokens")
 class OptimizerCacheCreationTokens(LMOptimizersOperationalMetric):
-    """Tokens written to the prompt cache during the optimizer step.
+    """Optimizer-phase prompt cache write tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1734,7 +1742,7 @@ class OptimizerCacheCreationTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerCacheHitRate")
 class OptimizerCacheHitRate(LMOptimizersOperationalMetric):
-    """Prompt cache hit rate during the optimizer step.
+    """Optimizer-phase prompt cache hit rate; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1761,7 +1769,7 @@ class OptimizerCacheHitRate(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerReasoningTokens")
 class OptimizerReasoningTokens(LMOptimizersOperationalMetric):
-    """Reasoning tokens produced during the optimizer step.
+    """Optimizer-phase reasoning tokens; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1783,7 +1791,7 @@ class OptimizerReasoningTokens(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerReasoningTokenShare")
 class OptimizerReasoningTokenShare(LMOptimizersOperationalMetric):
-    """Reasoning share of completion tokens during the optimizer step.
+    """Optimizer-phase reasoning share of output; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1808,7 +1816,7 @@ class OptimizerReasoningTokenShare(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerFailedCalls")
 class OptimizerFailedCalls(LMOptimizersOperationalMetric):
-    """LM calls that failed during the optimizer step.
+    """Optimizer-phase failed LM calls; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1830,7 +1838,7 @@ class OptimizerFailedCalls(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerFallbackActivations")
 class OptimizerFallbackActivations(LMOptimizersOperationalMetric):
-    """Fallback activations triggered during the optimizer step.
+    """Optimizer-phase fallback chain activations; optimizer overhead, 0 outside training.
 
     Example:
 
@@ -1852,7 +1860,7 @@ class OptimizerFallbackActivations(LMOptimizersOperationalMetric):
 
 @synalinks_export("synalinks.metrics.OptimizerErrorRate")
 class OptimizerErrorRate(LMOptimizersOperationalMetric):
-    """Fraction of LM calls that failed during the optimizer step.
+    """Optimizer-phase lM error rate; optimizer overhead, 0 outside training.
 
     Example:
 

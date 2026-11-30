@@ -8,7 +8,7 @@ from synalinks.src.metrics.f_score_metrics import FBetaScore
 
 @synalinks_export("synalinks.metrics.Precision")
 class Precision(FBetaScore):
-    """Computes token-level precision for LM string outputs.
+    """Token precision on text; report beside Recall and F1Score, not alone.
 
     Formula (per field, SQuAD-style multiset over normalized tokens):
 
@@ -72,7 +72,7 @@ class Precision(FBetaScore):
 
 @synalinks_export("synalinks.metrics.Recall")
 class Recall(FBetaScore):
-    """Computes token-level recall for LM string outputs.
+    """Token recall on text; report beside Precision and F1Score, not alone.
 
     Formula (per field, SQuAD-style multiset over normalized tokens):
 
@@ -134,7 +134,7 @@ class Recall(FBetaScore):
 
 @synalinks_export("synalinks.metrics.BinaryPrecision")
 class BinaryPrecision(BinaryFBetaScore):
-    """Computes precision on binary structures.
+    """Precision on boolean fields; use for yes/no labels, not lists or text.
 
     Mirrors `BinaryF1Score`. Each field of `y_true` and `y_pred` should be
     a boolean or a float in `[0, 1]`; floats are thresholded against
@@ -193,7 +193,7 @@ class BinaryPrecision(BinaryFBetaScore):
 
 @synalinks_export("synalinks.metrics.BinaryRecall")
 class BinaryRecall(BinaryFBetaScore):
-    """Computes recall on binary structures.
+    """Recall on boolean fields; use for yes/no labels, not lists or text.
 
     Mirrors `BinaryF1Score`. Per-field recall is `TP / (TP + FN)`,
     aggregated via `average`.
@@ -249,7 +249,7 @@ class BinaryRecall(BinaryFBetaScore):
 
 @synalinks_export("synalinks.metrics.CategoricalPrecision")
 class CategoricalPrecision(CategoricalFBetaScore):
-    """Computes precision on categorical (list / label) structures.
+    """Precision on label sets; use for (multi-)label tasks, not free text.
 
     Mirrors `CategoricalF1Score`. Supports the optional `labels=` parameter:
     when provided, accumulation is per-label (sklearn-style) and
@@ -306,7 +306,7 @@ class CategoricalPrecision(CategoricalFBetaScore):
 
 @synalinks_export("synalinks.metrics.CategoricalRecall")
 class CategoricalRecall(CategoricalFBetaScore):
-    """Computes recall on categorical (list / label) structures.
+    """Recall on label sets; use for (multi-)label tasks, not free text.
 
     Mirrors `CategoricalF1Score`. Supports the optional `labels=` parameter:
     when provided, accumulation is per-label (sklearn-style) and

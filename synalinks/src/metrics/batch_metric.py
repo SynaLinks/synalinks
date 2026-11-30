@@ -6,7 +6,7 @@ from synalinks.src.metrics.metric import Metric
 
 @synalinks_export(["synalinks.BatchMetric", "synalinks.metrics.BatchMetric"])
 class BatchMetric(Metric):
-    """Batched metric base class (the metric counterpart of `BatchReward`).
+    """Batch metric base; use when a value needs the whole batch (pass@k).
 
     A regular `Metric` is updated one sample at a time by the trainer. A
     `BatchMetric` instead receives the **entire batch at once**, so it can

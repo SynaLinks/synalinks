@@ -237,7 +237,7 @@ class AgentAsJudgeProgram(Program):
     ]
 )
 class AgentAsJudge(ProgramAsJudge):
-    """Evaluate the output of a program using a tool-calling agent.
+    """Tool-calling judge; use when checking needs tools, else LMAsJudge is cheaper.
 
     Unlike `LMAsJudge`, which grades from a single read of the inputs, this
     judge is a `FunctionCallingAgent`: it can call the given tools (run the

@@ -29,7 +29,7 @@ class Total(DataModel):
 
 @synalinks_export("synalinks.metrics.Sum")
 class Sum(Metric):
-    """Compute the (weighted) sum of the given values.
+    """Running (weighted) sum; a building block for custom metrics, not a score.
 
     For example, if `values` is `[1, 3, 5, 7]` then their sum is 16.
 
@@ -105,7 +105,7 @@ class TotalWithCount(DataModel):
 
 @synalinks_export("synalinks.metrics.Mean")
 class Mean(Metric):
-    """Compute the mean of the given values.
+    """Running (weighted) mean; a building block for custom metrics, not a score.
 
     For example, if values is `[1, 3, 5, 7]` then the mean is 4.
 
@@ -243,7 +243,7 @@ class RewardTracker(Metric):
 
 @synalinks_export("synalinks.metrics.MeanMetricWrapper")
 class MeanMetricWrapper(Mean):
-    """Wrap a stateless metric function with the `Mean` metric.
+    """Average a per-sample function as a metric; for stateless custom metrics.
 
     You could use this class to quickly build a mean metric from a function. The
     function needs to have the signature `fn(y_true, y_pred)` and return a

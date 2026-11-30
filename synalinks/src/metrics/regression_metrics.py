@@ -11,7 +11,7 @@ from synalinks.src.saving import serialization_lib
 
 @synalinks_export("synalinks.metrics.CosineSimilarity")
 class CosineSimilarity(MeanMetricWrapper):
-    """Computes the cosine similarity between the labels and predictions.
+    """Embedding similarity; use for free-form text, not exact or numeric answers.
 
     Formula:
 
