@@ -52,6 +52,17 @@ _CALL_CONTEXT = contextvars.ContextVar("synalinks_call_ctx", default=None)
 _CURRENT_CALL_ID = contextvars.ContextVar("synalinks_call_id", default=None)
 
 
+@synalinks_export(["synalinks.current_call_id", "synalinks.modules.current_call_id"])
+def current_call_id():
+    """The id of the module call running in this task, or `None` outside any call.
+
+    It is the `call_id` hooks receive in `on_call_begin` and `on_call_end`,
+    so code running inside a call can find what a hook keeps for it (the
+    `Monitor`'s span: `synalinks.hooks.call_span`).
+    """
+    return _CURRENT_CALL_ID.get()
+
+
 # The modules a `close` reached, so one held twice (or a cycle) is closed once.
 _CLOSING = contextvars.ContextVar("synalinks_closing", default=None)
 

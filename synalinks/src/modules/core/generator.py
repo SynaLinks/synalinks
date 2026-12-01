@@ -22,7 +22,7 @@ from synalinks.src.modules.decision_models import resolve_decision_model
 from synalinks.src.modules.decision_models.decision_model import UnsupportedSchemaError
 from synalinks.src.modules.language_models import get as _get_lm
 from synalinks.src.modules.language_models.language_model import StreamingIterator
-from synalinks.src.modules.language_models.language_model import _tool_to_wire
+from synalinks.src.modules.language_models.language_model import tool_to_wire
 from synalinks.src.modules.module import Module
 from synalinks.src.saving import serialization_lib
 
@@ -48,7 +48,7 @@ def _as_tool_list(tools):
 
 def _tools_to_schemas(tools):
     """Convert live `Tool` objects to OpenAI wire-format declaration dicts."""
-    return [_tool_to_wire(tool) for tool in _as_tool_list(tools)]
+    return [tool_to_wire(tool) for tool in _as_tool_list(tools)]
 
 
 def _has_system_prompt(messages):

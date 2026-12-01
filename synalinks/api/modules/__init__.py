@@ -52,6 +52,7 @@ from synalinks.src.modules.merging.logical_and import And as And
 from synalinks.src.modules.merging.logical_or import Or as Or
 from synalinks.src.modules.merging.logical_xor import Xor as Xor
 from synalinks.src.modules.module import Module as Module
+from synalinks.src.modules.module import current_call_id as current_call_id
 from synalinks.src.modules.rerankers.rrf_reranker import RRFReranker as RRFReranker
 from synalinks.src.modules.retrievers.entity_fulltext_search import (
     EntityFullTextSearch as EntityFullTextSearch,

@@ -88,6 +88,10 @@ _LOGGER = logging.getLogger(__name__)
 # Global registry to track spans across hook instances for parent-child relationships
 _GLOBAL_SPANS_REGISTRY: Dict[str, Any] = {}
 
+# The outputs a call traces in place of what it returns (`set_call_output`),
+# by call id, until its span ends.
+_CALL_OUTPUTS: Dict[str, Any] = {}
+
 # Root (non-symbolic) traces in call order: (sequence number, trace id).
 _ROOT_TRACES = collections.deque(maxlen=100_000)
 _ROOT_TRACE_SEQ = itertools.count()
@@ -201,6 +205,64 @@ def current_trace_context():
     """Returns the `{"metadata": ..., "tags": ...}` set by the innermost
     active `trace_context`, or `None` when no trace context is active."""
     return _TRACE_CONTEXT.get()
+
+
+@synalinks_export("synalinks.hooks.call_span")
+def call_span(call_id=None):
+    """The live MLflow span a `Monitor` opened for a module call, or `None`.
+
+    Args:
+        call_id (str): The call, the running one by default
+            (`synalinks.current_call_id`).
+
+    Returns:
+        (mlflow.entities.LiveSpan): The call's span while it runs, `None` for a
+            call no `Monitor` traces or one already ended. Spans started under it
+            (`mlflow.start_span_no_context(parent_span=...)`) join the call's trace.
+    """
+    from synalinks.src.modules.module import current_call_id
+
+    call_id = call_id or current_call_id()
+    return _GLOBAL_SPANS_REGISTRY.get(call_id) if call_id else None
+
+
+@synalinks_export("synalinks.hooks.set_call_output")
+def set_call_output(outputs, call_id=None, enclosing=False):
+    """Trace `outputs` as a module call's output, in place of what it returns.
+
+    For a call whose return is too large to trace, or holds what must not
+    leave the process: the `Monitor` ends the call's span with `outputs`.
+
+    Args:
+        outputs (dict | list): What the span shows as the call's outputs.
+        call_id (str): The call, the running one by default
+            (`synalinks.current_call_id`).
+        enclosing (bool): Also for every traced call around it, up to its
+            trace's root: the program that returns the call's result whole.
+
+    Returns:
+        (list): The ids of the calls set, the call's first; empty when no
+            `Monitor` traces it.
+    """
+    from synalinks.src.modules.module import current_call_id
+
+    call_id = call_id or current_call_id()
+    span = _GLOBAL_SPANS_REGISTRY.get(call_id) if call_id else None
+    # A no-op span (tracing off) has no id and no parent.
+    calls = {
+        (s.trace_id, s.span_id): c
+        for c, s in list(_GLOBAL_SPANS_REGISTRY.items())
+        if s.span_id
+    }
+    done = []
+    while span is not None:
+        _CALL_OUTPUTS[call_id] = outputs
+        done.append(call_id)
+        if not enclosing or not span.span_id:
+            break
+        call_id = calls.get((span.trace_id, span.parent_id))
+        span = _GLOBAL_SPANS_REGISTRY.get(call_id) if call_id else None
+    return done
 
 
 @synalinks_export("synalinks.callbacks.monitor.Span")
@@ -484,10 +546,10 @@ class Monitor(Hook):
             for tool in (kwargs or {}).get("tools") or []:
                 try:
                     from synalinks.src.modules.language_models.language_model import (
-                        _tool_to_wire,
+                        tool_to_wire,
                     )
 
-                    chat_tools.append(_tool_to_wire(tool))
+                    chat_tools.append(tool_to_wire(tool))
                 except Exception:
                     continue
             chat_tools.extend((kwargs or {}).get("tool_schemas") or [])
@@ -518,6 +580,7 @@ class Monitor(Hook):
         cost,
         exception,
         usage=None,
+        own_outputs=None,
     ):
         """Async implementation of span ending."""
         attributes = {
@@ -577,7 +640,7 @@ class Monitor(Hook):
         if usage and usage.get("answers") is not None:
             # A decision model's raw answers, with probabilities and confidence.
             outputs_dict["answers"] = usage["answers"]
-        span.set_outputs(outputs_dict)
+        span.set_outputs(outputs_dict if own_outputs is None else own_outputs)
 
         await asyncio.to_thread(span.end)
 
@@ -601,6 +664,7 @@ class Monitor(Hook):
         duration = end_time - start_time
 
         span = _GLOBAL_SPANS_REGISTRY.pop(call_id, None)
+        own_outputs = _CALL_OUTPUTS.pop(call_id, None)
 
         if span is None:
             _LOGGER.warning(f"No span found for call_id {call_id}")
@@ -644,6 +708,7 @@ class Monitor(Hook):
                 cost=cost,
                 exception=exception,
                 usage=usage,
+                own_outputs=own_outputs,
             )
         )
 
@@ -657,6 +722,7 @@ class Monitor(Hook):
         has not ended yet are exactly the keys of ``call_start_times``.
         """
         for call_id in list(getattr(self, "call_start_times", {})):
+            _CALL_OUTPUTS.pop(call_id, None)
             span = _GLOBAL_SPANS_REGISTRY.pop(call_id, None)
             if span is None:
                 continue

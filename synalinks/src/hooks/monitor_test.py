@@ -14,19 +14,23 @@ from synalinks.src.backend import ChatRole
 from synalinks.src.backend import DataModel
 from synalinks.src.backend import EmbeddingRequest
 from synalinks.src.backend import Field
+from synalinks.src.hooks import monitor as monitor_module
 from synalinks.src.hooks.monitor import _GLOBAL_SPANS_REGISTRY
 from synalinks.src.hooks.monitor import MLFLOW_TRACE_SESSION_KEY
 from synalinks.src.hooks.monitor import MLFLOW_TRACE_USER_KEY
 from synalinks.src.hooks.monitor import Monitor
+from synalinks.src.hooks.monitor import call_span
 from synalinks.src.hooks.monitor import current_trace_context
 from synalinks.src.hooks.monitor import experiment_id_of
 from synalinks.src.hooks.monitor import root_trace_ids_since
 from synalinks.src.hooks.monitor import root_trace_mark
+from synalinks.src.hooks.monitor import set_call_output
 from synalinks.src.hooks.monitor import trace_context
 from synalinks.src.modules import Input
 from synalinks.src.modules.decision_models import DecisionModel
 from synalinks.src.modules.embedding_models import EmbeddingModel
 from synalinks.src.modules.language_models import LanguageModel
+from synalinks.src.modules.module import current_call_id
 from synalinks.src.testing.test_utils import mock_decision_model
 
 
@@ -435,6 +439,111 @@ class _RecordingSpan:
 
     def end(self):
         pass
+
+
+class _LinkedSpan(_RecordingSpan):
+    """A recording span with the ids MLflow gives a live span: its parent's span id."""
+
+    count = 0
+
+    def __init__(self, parent_span=None, **kwargs):
+        super().__init__()
+        _LinkedSpan.count += 1
+        self.name = kwargs.get("name")
+        self.span_id = f"sp-{_LinkedSpan.count}"
+        self.parent_id = parent_span.span_id if parent_span else None
+
+
+class CallOutputTest(testing.TestCase):
+    def _make_monitor(self):
+        monitor = Monitor.__new__(Monitor)
+        monitor.tracking_uri = None
+        monitor.experiment_name = "test"
+        monitor.call_start_times = {}
+        monitor._setup_done = True
+        return monitor
+
+    def _modules(self, enclosing, seen):
+        from synalinks.src.backend import DataModel
+        from synalinks.src.modules import Module
+
+        class Inner(Module):
+            async def call(self, inputs, training=False):
+                seen["call_id"] = current_call_id()
+                seen["span"] = call_span()
+                seen["set"] = set_call_output({"summary": "short"}, enclosing=enclosing)
+                return inputs
+
+        class Sibling(Module):
+            async def call(self, inputs, training=False):
+                return inputs
+
+        class Outer(Module):
+            def __init__(self, **kwargs):
+                super().__init__(**kwargs)
+                self.inner = Inner(
+                    name="inner", hooks=[CallOutputTest._make_monitor(self)]
+                )
+                self.sibling = Sibling(
+                    name="sibling", hooks=[CallOutputTest._make_monitor(self)]
+                )
+
+            async def call(self, inputs, training=False):
+                await self.sibling(inputs)
+                return await self.inner(inputs)
+
+        class Query(DataModel):
+            query: str
+
+        return Outer(name="outer", hooks=[self._make_monitor()]), Query(
+            query="the whole trajectory"
+        )
+
+    @patch("synalinks.src.hooks.monitor.mlflow")
+    async def test_a_call_traces_the_output_it_sets_and_so_do_the_calls_around_it(
+        self, mock_mlflow
+    ):
+        spans = []
+        mock_mlflow.start_span_no_context.side_effect = lambda **kwargs: (
+            spans.append(_LinkedSpan(**kwargs)) or spans[-1]
+        )
+        seen = {}
+        outer, query = self._modules(enclosing=True, seen=seen)
+        self.assertIsNone(current_call_id())
+        self.assertIsNone(call_span())
+        await outer(query)
+        by_name = {s.name: s for s in spans}
+        inner = next(s for s in spans if s is seen["span"])
+        self.assertEqual(inner.outputs, {"summary": "short"})
+        self.assertEqual(by_name["Outer:outer"].outputs, {"summary": "short"})
+        # A sibling that ended before is not around the call: its own output stands.
+        self.assertEqual(
+            by_name["Sibling:sibling"].outputs,
+            {"data": [{"query": "the whole trajectory"}]},
+        )
+        self.assertEqual(len(seen["set"]), 2)
+        self.assertEqual(seen["set"][0], seen["call_id"])
+        self.assertEqual(monitor_module._CALL_OUTPUTS, {})
+
+    @patch("synalinks.src.hooks.monitor.mlflow")
+    async def test_a_call_alone_traces_the_output_it_sets(self, mock_mlflow):
+        spans = []
+        mock_mlflow.start_span_no_context.side_effect = lambda **kwargs: (
+            spans.append(_LinkedSpan(**kwargs)) or spans[-1]
+        )
+        seen = {}
+        outer, query = self._modules(enclosing=False, seen=seen)
+        await outer(query)
+        by_name = {s.name: s for s in spans}
+        self.assertEqual(seen["span"].outputs, {"summary": "short"})
+        self.assertEqual(
+            by_name["Outer:outer"].outputs, {"data": [{"query": "the whole trajectory"}]}
+        )
+        self.assertEqual(seen["set"], [seen["call_id"]])
+
+    def test_a_call_no_monitor_traces_sets_nothing(self):
+        self.assertEqual(set_call_output({"summary": "x"}, call_id="untraced"), [])
+        self.assertEqual(monitor_module._CALL_OUTPUTS, {})
 
 
 class MonitorStandardAttributesTest(testing.TestCase):

@@ -210,6 +210,7 @@ from synalinks.api import backend
 from synalinks.api import callbacks
 from synalinks.api import clear_session
 from synalinks.api import config
+from synalinks.api import current_call_id
 from synalinks.api import datasets
 from synalinks.api import decision_models
 from synalinks.api import default_agent_prompt_template

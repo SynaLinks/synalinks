@@ -324,7 +324,7 @@ class Recorder(Hook):
         kwargs=None,
     ):
         from synalinks.src.modules.language_models.language_model import LanguageModel
-        from synalinks.src.modules.language_models.language_model import _tool_to_wire
+        from synalinks.src.modules.language_models.language_model import tool_to_wire
 
         if not isinstance(self.module, LanguageModel):
             return
@@ -347,7 +347,7 @@ class Recorder(Hook):
         tools = kwargs.get("tools") or []
         if isinstance(tools, dict):
             tools = tools.values()
-        tools = [_tool_to_wire(t) for t in tools] + list(kwargs.get("tool_schemas") or [])
+        tools = [tool_to_wire(t) for t in tools] + list(kwargs.get("tool_schemas") or [])
         # `parent_call_id` is stashed: the exception path of `Module.__call__`
         # invokes `on_call_end` without it.
         self._pending[call_id] = {

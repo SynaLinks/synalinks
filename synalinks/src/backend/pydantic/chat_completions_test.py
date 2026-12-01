@@ -255,7 +255,7 @@ class ChatCompletionsTest(testing.TestCase):
         )
         from synalinks.src.backend.pydantic.common import ChatMessages
         from synalinks.src.modules.core.tool import Tool
-        from synalinks.src.modules.language_models.language_model import _tool_to_wire
+        from synalinks.src.modules.language_models.language_model import tool_to_wire
 
         async def lookup(term: str):
             """Look a term up.
@@ -272,5 +272,5 @@ class ChatCompletionsTest(testing.TestCase):
             tools=[tool],
         )
         self.assertEqual(
-            request.model_dump(exclude_none=True)["tools"], [_tool_to_wire(tool)]
+            request.model_dump(exclude_none=True)["tools"], [tool_to_wire(tool)]
         )

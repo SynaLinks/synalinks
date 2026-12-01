@@ -30,7 +30,7 @@ from synalinks.src.backend.common.op_scope import _OP_SCOPE
 from synalinks.src.backend.pydantic.media import allow_media_root
 from synalinks.src.modules.core.tool import Tool
 from synalinks.src.modules.language_models import LanguageModel
-from synalinks.src.modules.language_models.language_model import _tool_to_wire
+from synalinks.src.modules.language_models.language_model import tool_to_wire
 
 _SAMPLE_IMAGE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -1457,7 +1457,7 @@ class ToolWireFormatTest(testing.TestCase):
         return Tool(func=search)
 
     def test_wire_declaration_uses_builtin_containers(self):
-        wire = _tool_to_wire(self._tool())
+        wire = tool_to_wire(self._tool())
 
         def assert_plain(value, path):
             if isinstance(value, dict):
@@ -1473,7 +1473,7 @@ class ToolWireFormatTest(testing.TestCase):
 
     def test_wire_declaration_holds_no_tracker_reference(self):
         """No node on the wire may be a handle on the module graph."""
-        wire = _tool_to_wire(self._tool())
+        wire = tool_to_wire(self._tool())
         stack = [("tool", wire)]
         while stack:
             path, value = stack.pop()
@@ -1487,7 +1487,7 @@ class ToolWireFormatTest(testing.TestCase):
                 stack.extend((f"{path}[{i}]", v) for i, v in enumerate(value))
 
     def test_wire_declaration_preserves_the_schema(self):
-        wire = _tool_to_wire(self._tool())
+        wire = tool_to_wire(self._tool())
         parameters = wire["function"]["parameters"]
         self.assertEqual(wire["type"], "function")
         self.assertEqual(wire["function"]["name"], "search")
