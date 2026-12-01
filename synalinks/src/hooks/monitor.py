@@ -670,8 +670,12 @@ class Monitor(Hook):
             _LOGGER.warning(f"No span found for call_id {call_id}")
             return
 
+        # A call that set its traced output is never serialized whole: its return
+        # may be large, or fail to serialize.
         leaves = [
-            d for d in tree.flatten(outputs) if d is not None and hasattr(d, "get_schema")
+            d
+            for d in (tree.flatten(outputs) if own_outputs is None else [])
+            if d is not None and hasattr(d, "get_schema")
         ]
         serialized_outputs = (
             [d.get_schema() for d in leaves]

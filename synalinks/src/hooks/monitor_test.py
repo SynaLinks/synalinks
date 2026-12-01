@@ -541,6 +541,33 @@ class CallOutputTest(testing.TestCase):
         )
         self.assertEqual(seen["set"], [seen["call_id"]])
 
+    @patch("synalinks.src.hooks.monitor.mlflow")
+    def test_a_call_that_set_its_output_is_not_serialized(self, mock_mlflow):
+        from synalinks.src.modules import Module
+
+        class Unserializable:
+            def get_schema(self):
+                raise AssertionError("serialized")
+
+            def get_json(self):
+                raise AssertionError("serialized")
+
+        class Whole(Module):
+            async def call(self, inputs, training=False):
+                return inputs
+
+        monitor = self._make_monitor()
+        monitor.set_module(Whole(name="whole"))
+        span = _LinkedSpan(name="whole")
+        monitor_module._GLOBAL_SPANS_REGISTRY["whole-call"] = span
+        monitor.call_start_times["whole-call"] = 0.0
+        self.assertEqual(
+            set_call_output({"summary": "short"}, call_id="whole-call"), ["whole-call"]
+        )
+        monitor.on_call_end("whole-call", outputs=Unserializable())
+        self.assertEqual(span.outputs, {"summary": "short"})
+        self.assertEqual(span.status, "OK")
+
     def test_a_call_no_monitor_traces_sets_nothing(self):
         self.assertEqual(set_call_output({"summary": "x"}, call_id="untraced"), [])
         self.assertEqual(monitor_module._CALL_OUTPUTS, {})
