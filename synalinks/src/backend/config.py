@@ -404,6 +404,23 @@ def enable_observability(tracking_uri=None, experiment_name=None):
 
 @synalinks_export(
     [
+        "synalinks.config.disable_observability",
+        "synalinks.backend.disable_observability",
+        "synalinks.disable_observability",
+    ]
+)
+def disable_observability():
+    """Turn off what `enable_observability` turned on, for what is built from now.
+
+    Modules and programs built afterwards get no `Monitor`; those built before
+    keep theirs. The tracking URI and experiment name stay as they were set.
+    """
+    global _ENABLE_OBSERVABILITY
+    _ENABLE_OBSERVABILITY = False
+
+
+@synalinks_export(
+    [
         "synalinks.config.is_trace_recording_enabled",
         "synalinks.backend.is_trace_recording_enabled",
         "synalinks.is_trace_recording_enabled",

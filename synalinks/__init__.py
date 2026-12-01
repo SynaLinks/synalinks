@@ -220,6 +220,7 @@ from synalinks.api import default_knowledge_base
 from synalinks.api import default_language_model
 from synalinks.api import default_prompt_template
 from synalinks.api import disable_keras_backend
+from synalinks.api import disable_observability
 from synalinks.api import embedding_models
 from synalinks.api import enable_logging
 from synalinks.api import enable_observability

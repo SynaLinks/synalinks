@@ -18,6 +18,26 @@ print(context.trace_id, context.span_id)
 
 
 class ConfigTest(testing.TestCase):
+    def test_observability_turns_off_for_what_is_built_after(self):
+        from synalinks.src.backend import config
+        from synalinks.src.hooks.hook_list import HookList
+        from synalinks.src.hooks.monitor import Monitor
+
+        uri, name = config._MLFLOW_TRACKING_URI, config._MLFLOW_EXPERIMENT_NAME
+        try:
+            config.enable_observability(
+                tracking_uri="sqlite:///x.db", experiment_name="e"
+            )
+            config.disable_observability()
+            self.assertFalse(config.is_observability_enabled())
+            hooks = HookList(hooks=[])
+            self.assertFalse(any(isinstance(h, Monitor) for h in hooks.hooks))
+            # Where it would trace stays as set.
+            self.assertEqual(config._MLFLOW_TRACKING_URI, "sqlite:///x.db")
+        finally:
+            config.disable_observability()
+            config._MLFLOW_TRACKING_URI, config._MLFLOW_EXPERIMENT_NAME = uri, name
+
     def test_seeded_processes_never_share_trace_ids(self):
         """OpenTelemetry draws ids from the process-wide `random`: seeding it replays
         them."""

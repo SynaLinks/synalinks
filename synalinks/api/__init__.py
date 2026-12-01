@@ -41,6 +41,7 @@ from synalinks.src.backend.config import (
 )
 from synalinks.src.backend.config import default_knowledge_base as default_knowledge_base
 from synalinks.src.backend.config import default_language_model as default_language_model
+from synalinks.src.backend.config import disable_observability as disable_observability
 from synalinks.src.backend.config import enable_logging as enable_logging
 from synalinks.src.backend.config import enable_observability as enable_observability
 from synalinks.src.backend.config import get_seed as get_seed
