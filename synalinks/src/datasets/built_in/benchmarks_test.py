@@ -374,10 +374,15 @@ class GettersAndIterableSurfaceTest(testing.TestCase):
         # Empty list satisfies the streaming-path constructor without
         # reaching the templates (we're proving the function body runs,
         # not iterating rows).
-        with patch.object(hf_module, "load_dataset", return_value=_FakeListDataset()):
+        with patch.object(
+            hf_module, "load_dataset", return_value=_FakeListDataset()
+        ) as load:
             for name in _BENCHMARKS:
                 mod = importlib.import_module(f"synalinks.src.datasets.built_in.{name}")
                 ds = mod.iterable_dataset(repeat=1, batch_size=1, limit=2)
                 self.assertIsInstance(
                     ds, HuggingFaceDataset, f"{name}: not a HuggingFaceDataset"
                 )
+                # The Hub refuses ids without a namespace ("gsm8k", not "openai/gsm8k").
+                path = load.call_args.args[0]
+                self.assertIn("/", path, f"{name}: {path!r} has no namespace")
