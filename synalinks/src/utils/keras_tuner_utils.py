@@ -191,7 +191,7 @@ def _sync_driving_hypermodel(hypermodel):
     Driving the coroutine to completion here fixes both. ``run_maybe_nested``
     is safe whether or not an event loop is already running, so this also
     works inside notebooks and async test harnesses. The same wrapper is used
-    for the per-trial build in ``_run_trial_async`` (via ``tuner.hypermodel``),
+    for the per-trial build in ``run_trial_async`` (via ``tuner.hypermodel``),
     so building never returns an awaitable there either.
     """
     import keras_tuner as kt
@@ -316,7 +316,7 @@ def _resolve_kt_tuner(name):
             # is exactly the per-trial churn that strands litellm's client).
             # Both paths work whether or not an outer loop is already running
             # (notebooks, IPython, async test harnesses), unlike `asyncio.run`.
-            coro = _run_trial_async(self, trial, *fit_args, **fit_kwargs)
+            coro = run_trial_async(self, trial, *fit_args, **fit_kwargs)
             loop = getattr(self, "_synalinks_search_loop", None)
             if loop is None:
                 return run_maybe_nested(coro)
@@ -344,7 +344,7 @@ def _resolve_kt_tuner(name):
     return _SynalinksAwareTuner
 
 
-async def _run_trial_async(tuner, trial, *fit_args, **fit_kwargs):
+async def run_trial_async(tuner, trial, *fit_args, **fit_kwargs):
     """Build the program, score it, and return a metrics dict for the oracle.
 
     Dispatches between `program.fit(...)` and `program.evaluate(...)`:

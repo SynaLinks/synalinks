@@ -1,13 +1,13 @@
 # License Apache 2.0: (c) 2025-2026 Yoan Sallami (Synalinks Team)
 
 import inspect
-import random
 
 import numpy as np
 
 from synalinks.src.api_export import synalinks_export
 from synalinks.src.backend import out_mask_json
 from synalinks.src.backend.common import numpy as np_backend
+from synalinks.src.backend.config import python_rng
 from synalinks.src.optimizers.optimizer import CANDIDATE_METADATA_KEYS
 from synalinks.src.optimizers.optimizer import Optimizer
 from synalinks.src.saving import serialization_lib
@@ -97,7 +97,7 @@ class EvolutionaryOptimizer(Optimizer):
             return None
 
         if self.selection == "random":
-            return random.choice(candidates)
+            return python_rng.choice(candidates)
         elif self.selection == "best":
             return sorted(
                 candidates,
@@ -138,7 +138,7 @@ class EvolutionaryOptimizer(Optimizer):
             if epoch == 0:
                 seed_candidates = trainable_variable.get("seed_candidates")
                 if len(seed_candidates) > 0:
-                    seed_candidate = random.choice(seed_candidates)
+                    seed_candidate = python_rng.choice(seed_candidates)
                     trainable_variable.update(
                         {
                             **seed_candidate,
@@ -159,7 +159,7 @@ class EvolutionaryOptimizer(Optimizer):
                 else:
                     seed_candidates = trainable_variable.get("seed_candidates")
                     if len(seed_candidates) > 0:
-                        seed_candidate = random.choice(seed_candidates)
+                        seed_candidate = python_rng.choice(seed_candidates)
                         trainable_variable.update(
                             {
                                 **seed_candidate,
@@ -227,7 +227,7 @@ class EvolutionaryOptimizer(Optimizer):
                 if selected_candidate is None:
                     seed_candidates = trainable_variable.get("seed_candidates")
                     if seed_candidates:
-                        selected_candidate = random.choice(seed_candidates)
+                        selected_candidate = python_rng.choice(seed_candidates)
 
                 if strategy == "mutation":
                     new_candidate = await self.mutate_candidate(
@@ -351,7 +351,7 @@ class EvolutionaryOptimizer(Optimizer):
         Returns:
             str: Either "mutation" or "crossover"
         """
-        if random.random() < self.merging_rate:
+        if python_rng.random() < self.merging_rate:
             return "crossover"
         return "mutation"
 

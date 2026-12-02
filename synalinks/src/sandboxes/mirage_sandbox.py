@@ -1589,9 +1589,12 @@ class MirageSandbox(Sandbox):
 
         Host-safe: contents are read once and written into the virtual
         filesystem, so subsequent writes/edits never touch the real directory.
-        Returns ``{vpath: text}`` of what was loaded (the branch base).
+        Returns ``{vpath: text}`` of what was loaded (the branch base). A file
+        the mount refuses (its capacity reached, say) is left out of it, so
+        `diff` never reports it deleted; a warning says how many.
         """
         base: Dict[str, str] = {}
+        refused: List[str] = []
         root = os.path.abspath(workdir)
         if not os.path.isdir(root):
             return base
@@ -1606,8 +1609,18 @@ class MirageSandbox(Sandbox):
                 except OSError:
                     continue
                 vpath = "/" + os.path.relpath(host, root).replace(os.sep, "/")
-                run_async_from_sync(self.write(vpath, data))
+                error = run_async_from_sync(self.write(vpath, data))
+                if error is not None:
+                    refused.append(f"{vpath} ({error})")
+                    continue
                 base[vpath] = data.decode("utf-8", errors="replace")
+        if refused:
+            warnings.warn(
+                f"{len(refused)} file(s) of the workdir were not seeded, and "
+                f"are not in the branch base: {', '.join(refused[:3])}"
+                + (", ..." if len(refused) > 3 else ""),
+                stacklevel=2,
+            )
         return base
 
     def ensure_state_path(self) -> str:

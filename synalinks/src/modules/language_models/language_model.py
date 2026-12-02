@@ -246,7 +246,7 @@ def _plain_containers(value):
     return value
 
 
-def _tool_to_wire(tool):
+def tool_to_wire(tool):
     """Convert a synalinks Tool to an OpenAI Chat Completions wire-format
     tool declaration dict."""
     if not isinstance(tool, Tool):
@@ -1114,7 +1114,7 @@ class LanguageModel(Module):
             if tools:
                 if isinstance(tools, dict):
                     tools = tools.values()
-                wire_tools.extend(_tool_to_wire(t) for t in tools)
+                wire_tools.extend(tool_to_wire(t) for t in tools)
             if tool_schemas:
                 # Already in OpenAI wire shape; pass through verbatim.
                 wire_tools.extend(tool_schemas)

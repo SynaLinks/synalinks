@@ -121,7 +121,7 @@ class HistoryReductionTest(testing.TestCase):
         trial = types.SimpleNamespace(
             hyperparameters=types.SimpleNamespace(values={}), trial_id="0"
         )
-        return asyncio.run(keras_tuner_utils._run_trial_async(tuner, trial, x=[1]))
+        return asyncio.run(keras_tuner_utils.run_trial_async(tuner, trial, x=[1]))
 
     def test_single_objective_max_picks_max_across_epochs(self):
         obj = types.SimpleNamespace(name="val_reward", direction="max")
@@ -218,7 +218,7 @@ class TrialProgramClosedTest(testing.TestCase):
     def test_a_trial_closes_its_program(self):
         program = self._Program()
         asyncio.run(
-            keras_tuner_utils._run_trial_async(self._tuner(program), self._trial(), x=[1])
+            keras_tuner_utils.run_trial_async(self._tuner(program), self._trial(), x=[1])
         )
         self.assertEqual(program.closed, 1)
 
@@ -226,7 +226,7 @@ class TrialProgramClosedTest(testing.TestCase):
         program = self._Program(fails=True)
         with self.assertRaisesRegex(RuntimeError, "provider is down"):
             asyncio.run(
-                keras_tuner_utils._run_trial_async(
+                keras_tuner_utils.run_trial_async(
                     self._tuner(program), self._trial(), x=[1]
                 )
             )
@@ -244,7 +244,7 @@ class TrialProgramClosedTest(testing.TestCase):
 
         program = Bare()
         result = asyncio.run(
-            keras_tuner_utils._run_trial_async(self._tuner(program), self._trial(), x=[1])
+            keras_tuner_utils.run_trial_async(self._tuner(program), self._trial(), x=[1])
         )
         self.assertEqual(result["reward"], 1.0)
 

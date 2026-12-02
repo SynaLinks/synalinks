@@ -732,14 +732,14 @@ def to_chat_completion_request(messages, model, *, tools=None, **kwargs):
         (ChatCompletionRequest): The OpenAI-shaped request body.
     """
     # The declarations a `LanguageModel` sends, so the request matches the wire.
-    from synalinks.src.modules.language_models.language_model import _tool_to_wire
+    from synalinks.src.modules.language_models.language_model import tool_to_wire
 
     oa_messages = to_chat_completion_messages(messages)
     oa_tools = None
     if tools:
         if isinstance(tools, dict):
             tools = tools.values()
-        oa_tools = [ChatCompletionTool(**_tool_to_wire(t)) for t in tools]
+        oa_tools = [ChatCompletionTool(**tool_to_wire(t)) for t in tools]
     return ChatCompletionRequest(
         model=model,
         messages=oa_messages,

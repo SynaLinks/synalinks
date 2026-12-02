@@ -140,7 +140,7 @@ class ResourceLoadTest(testing.TestCase):
         x = np.array([_messages()], dtype="object")
 
         async def trial():
-            await keras_tuner_utils._run_trial_async(
+            await keras_tuner_utils.run_trial_async(
                 tuner,
                 types.SimpleNamespace(
                     hyperparameters=types.SimpleNamespace(values={}), trial_id="0"

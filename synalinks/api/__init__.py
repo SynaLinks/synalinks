@@ -41,6 +41,7 @@ from synalinks.src.backend.config import (
 )
 from synalinks.src.backend.config import default_knowledge_base as default_knowledge_base
 from synalinks.src.backend.config import default_language_model as default_language_model
+from synalinks.src.backend.config import disable_observability as disable_observability
 from synalinks.src.backend.config import enable_logging as enable_logging
 from synalinks.src.backend.config import enable_observability as enable_observability
 from synalinks.src.backend.config import get_seed as get_seed
@@ -291,6 +292,7 @@ from synalinks.src.modules.merging.logical_and import And as And
 from synalinks.src.modules.merging.logical_or import Or as Or
 from synalinks.src.modules.merging.logical_xor import Xor as Xor
 from synalinks.src.modules.module import Module as Module
+from synalinks.src.modules.module import current_call_id as current_call_id
 from synalinks.src.modules.rerankers.rrf_reranker import RRFReranker as RRFReranker
 from synalinks.src.modules.retrievers.entity_fulltext_search import (
     EntityFullTextSearch as EntityFullTextSearch,

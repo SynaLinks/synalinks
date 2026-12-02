@@ -297,8 +297,7 @@ class EvolutionaryOptimizerTest(testing.TestCase):
 
 class EvolvingStrategyTest(testing.TestCase):
     async def test_crossover_probability_is_the_merging_rate_and_epoch_independent(self):
-        import random
-
+        from synalinks.src.backend.config import python_rng
         from synalinks.src.optimizers.evolutionary_optimizer import EvolutionaryOptimizer
 
         class _Evo(EvolutionaryOptimizer):
@@ -312,7 +311,7 @@ class EvolvingStrategyTest(testing.TestCase):
             optimizer = _Evo(merging_rate=merging_rate)
             for _ in range(30):  # a long training would have saturated the old ramp
                 optimizer.increment_epochs()
-            random.seed(0)
+            python_rng.seed(0)
             n = 4000
             crossovers = sum(
                 [

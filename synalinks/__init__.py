@@ -210,6 +210,7 @@ from synalinks.api import backend
 from synalinks.api import callbacks
 from synalinks.api import clear_session
 from synalinks.api import config
+from synalinks.api import current_call_id
 from synalinks.api import datasets
 from synalinks.api import decision_models
 from synalinks.api import default_agent_prompt_template
@@ -219,6 +220,7 @@ from synalinks.api import default_knowledge_base
 from synalinks.api import default_language_model
 from synalinks.api import default_prompt_template
 from synalinks.api import disable_keras_backend
+from synalinks.api import disable_observability
 from synalinks.api import embedding_models
 from synalinks.api import enable_logging
 from synalinks.api import enable_observability
