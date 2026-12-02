@@ -82,7 +82,7 @@ class NumericalAnswer(synalinks.DataModel):
 
 
 ds = synalinks.HuggingFaceDataset(
-    path="gsm8k",
+    path="openai/gsm8k",
     name="main",
     split="train",
     input_data_model=MathQuestion,
@@ -102,9 +102,9 @@ ds = synalinks.HuggingFaceDataset(
 Walking through the arguments:
 
 - **`path`** is the dataset's repo name on the Hub (the
-  first positional argument of `datasets.load_dataset`).
-  `"gsm8k"` here; for a community dataset you would use the
-  full `"owner/name"` form, as in `"dair-ai/emotion"`
+  first positional argument of `datasets.load_dataset`), in
+  its `"owner/name"` form: `"openai/gsm8k"` here, or
+  `"dair-ai/emotion"` in
   ([Guide 18](https://synalinks.github.io/synalinks/guides/Multi-Objective%20LM%20Selection/)).
 - **`name`** is the **configuration name** when a dataset
   ships several variants. `gsm8k` has a configuration called
@@ -216,7 +216,7 @@ return a single `(x, y)` pair.
 
 ```python
 ds = synalinks.HuggingFaceDataset(
-    path="gsm8k",
+    path="openai/gsm8k",
     name="main",
     split="test",
     streaming=False,
@@ -249,7 +249,7 @@ convenience around it:
 
 ```python
 x, y = synalinks.datasets.load_split(
-    path="gsm8k",
+    path="openai/gsm8k",
     name="main",
     split="test",
     input_data_model=MathQuestion,
@@ -498,7 +498,7 @@ def main():
     print("=" * 60)
 
     ds = synalinks.HuggingFaceDataset(
-        path="gsm8k",
+        path="openai/gsm8k",
         name="main",
         split="train",
         streaming=True,
@@ -526,7 +526,7 @@ def main():
     print("=" * 60)
 
     x, y = synalinks.datasets.load_split(
-        path="gsm8k",
+        path="openai/gsm8k",
         name="main",
         split="train",
         input_data_model=MathQuestion,
