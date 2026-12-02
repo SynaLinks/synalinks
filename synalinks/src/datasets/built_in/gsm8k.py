@@ -59,7 +59,7 @@ def get_output_data_model():
 def _split_dataset(split):
     """Materialize a gsm8k split into a single ``(x, y)`` pair via HuggingFaceDataset."""
     ds = HuggingFaceDataset(
-        path="gsm8k",
+        path="openai/gsm8k",
         name="main",
         split=split,
         streaming=False,
@@ -107,7 +107,7 @@ def iterable_dataset(repeat=1, batch_size=1, limit=None, split="train"):
         (HuggingFaceDataset): A streaming, iterable dataset.
     """
     return HuggingFaceDataset(
-        path="gsm8k",
+        path="openai/gsm8k",
         name="main",
         split=split,
         streaming=True,

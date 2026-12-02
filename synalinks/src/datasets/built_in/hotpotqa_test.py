@@ -50,6 +50,7 @@ _VAL_ROWS = [
 
 
 def _fake_load_dataset(path, name=None, split=None, **kwargs):
+    assert "/" in path, f"{path!r} has no namespace"
     if split == "train":
         return _FakeListDataset(_TRAIN_ROWS)
     if split == "validation":
@@ -88,6 +89,7 @@ class HotpotQATest(testing.TestCase):
         ]
 
         def _fake(path, name=None, split=None, **kwargs):
+            assert "/" in path, f"{path!r} has no namespace"
             if split == "train":
                 return _FakeListDataset(rows_with_gap)
             raise ValueError(f"Unexpected split: {split!r}")

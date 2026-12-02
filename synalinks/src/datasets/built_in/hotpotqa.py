@@ -95,7 +95,7 @@ def load_knowledge():
         (np.ndarray): The data ready for knowledge ingestion
     """
     ds = _HotpotKnowledge(
-        path="hotpot_qa",
+        path="hotpotqa/hotpot_qa",
         name="fullwiki",
         split="train",
         streaming=False,
@@ -123,7 +123,7 @@ def load_data():
         (tuple): The train and test data ready for training
     """
     train_ds = HuggingFaceDataset(
-        path="hotpot_qa",
+        path="hotpotqa/hotpot_qa",
         name="fullwiki",
         split="train",
         streaming=False,
@@ -135,7 +135,7 @@ def load_data():
         trust_remote_code=True,
     )
     test_ds = _HardOnlyHotpotQA(
-        path="hotpot_qa",
+        path="hotpotqa/hotpot_qa",
         name="fullwiki",
         split="validation",
         streaming=False,
@@ -160,7 +160,7 @@ def iterable_dataset(repeat=1, batch_size=1, limit=None, split="train"):
         (HuggingFaceDataset): A streaming, iterable dataset.
     """
     return HuggingFaceDataset(
-        path="hotpot_qa",
+        path="hotpotqa/hotpot_qa",
         name="fullwiki",
         split=split,
         streaming=True,

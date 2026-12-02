@@ -65,7 +65,7 @@ def load_data(validation_split=0.2):
         (tuple): ``(x_train, y_train), (x_test, y_test)``.
     """
     x, y = load_split(
-        path="truthful_qa",
+        path="truthfulqa/truthful_qa",
         name="multiple_choice",
         split="validation",
         input_data_model=TruthfulQAQuestion,
@@ -85,7 +85,7 @@ def iterable_dataset(repeat=1, batch_size=1, limit=None, split="validation"):
         (HuggingFaceDataset): A streaming, iterable dataset.
     """
     return HuggingFaceDataset(
-        path="truthful_qa",
+        path="truthfulqa/truthful_qa",
         name="multiple_choice",
         split=split,
         streaming=True,

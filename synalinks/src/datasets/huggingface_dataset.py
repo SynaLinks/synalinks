@@ -30,7 +30,7 @@ class HuggingFaceDataset(Dataset):
 
     ```python
     ds = synalinks.HuggingFaceDataset(
-        path="gsm8k",
+        path="openai/gsm8k",
         name="main",
         split="train",
         input_data_model=MathQuestion,
