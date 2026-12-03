@@ -2,36 +2,10 @@
 
 """Relate graph adapter.
 
-`Relate by Neo4j <https://github.com/relatedb/relate>`_ is an embedded,
-in-process Cypher database: in memory or in a single file, with no server.
-It speaks Neo4j's Cypher, with native vector and full-text indexes.
-
-`RelateAdapter` is a `LadybugAdapter` whose engine-specific parts are
-swapped: every search, upsert, GraphRAG and community surface is the
-Ladybug one, built on three hooks this class overrides (the vector-index
-call, the full-text-index call and its query text), so both adapters return
-the same rows. What differs:
-
-  * Relate is schema-free: a label exists once a node carries it, so the
-    adapter keeps the schemas it is given (``entity_models`` /
-    ``relation_models``, or the first entity of a free-form label) to answer
-    `get_symbolic_entities` / `get_symbolic_relations`. Each label's primary
-    key is held by a uniqueness constraint, which also lets a reopened store
-    recover it.
-  * Vector scores are converted to the distance Ladybug reports (lower is
-    closer): ``1 - cos`` for ``cosine``, the (squared) Euclidean distance for
-    ``l2`` / ``l2sq``. Relate has no dot-product index.
-  * Full-text search is Lucene BM25: the query text is escaped (terms only,
-    no Lucene syntax) and ``conjunctive=True`` requires every term.
-    ``bm25_b`` and ``ef_search`` have no Relate equivalent and are ignored.
-  * Relate stores no maps or nested lists, so a property of a JSON-typed
-    field (an object, a list of objects) is stored as a JSON string and
-    decoded on read.
-  * Relate has no graph algorithms: PageRank, Louvain and the connected
-    components come from `networkx`, run over the projected nodes and edges.
-
-``cypher(..., read_only=True)`` adds one guard to the shared keyword
-check: a ``CALL`` may only name a procedure Relate lists as ``READ``.
+[Relate](https://github.com/relatedb/relate) is Neo4j's embedded Cypher
+database: it runs in-process, in memory or in a single file, with no
+server. `RelateAdapter` gives a `KnowledgeBase` the same API as
+`LadybugAdapter` on top of it.
 """
 
 import json
@@ -82,6 +56,10 @@ _RELATE_TYPES = {
 }
 
 
+# Every search, upsert, GraphRAG and community method is inherited from
+# LadybugAdapter. Only the engine hooks are overridden here: the vector and
+# full-text index calls, the full-text query text, the schema registries
+# (Relate is schema-free) and the graph algorithms (networkx).
 class RelateAdapter(LadybugAdapter):
     """Relate-backed implementation of `GraphDatabaseAdapter`.
 
@@ -93,11 +71,25 @@ class RelateAdapter(LadybugAdapter):
     pip install 'synalinks[relate]'
     ```
 
-    It is a drop-in alternative to `LadybugAdapter` (same methods, same
-    results) on Relate by Neo4j, which speaks Neo4j's Cypher. Each `Entity`
-    model is a node label and each `Relation` model an edge type between
-    the labels of its `subj` and `obj`. See the module documentation for the
-    differences with Ladybug.
+    It has the same methods as `LadybugAdapter`. Each `Entity` model is a
+    node label and each `Relation` model an edge type between the labels of
+    its `subj` and `obj`.
+
+    Differences from `LadybugAdapter`:
+
+    - `metric` is `"cosine"`, `"l2"` or `"l2sq"`: Relate has no dot-product
+      index.
+    - Distances use Ladybug's scale (lower is closer), so thresholds carry
+      over.
+    - Full-text search is Lucene BM25. Queries match plain terms (no Lucene
+      syntax). `analyzer` sets stemming and stop words. `bm25_b` and
+      `ef_search` are ignored.
+    - Nested properties (objects, lists of objects) are stored as JSON
+      strings. Nodes and edges come back decoded, but a projected property
+      in raw Cypher (`RETURN n.address`) is the JSON string.
+    - PageRank, Louvain and connected components run in Python (`networkx`),
+      in memory: expect them to be slow on large graphs.
+    - Read-only `cypher()` also rejects a `CALL` to a procedure that writes.
 
     Example:
 
@@ -122,6 +114,7 @@ class RelateAdapter(LadybugAdapter):
         entity_models=[Person, City],
         relation_models=[LivesIn],
         embedding_model=synalinks.EmbeddingModel(model="ollama/mxbai-embed-large"),
+        analyzer="english",  # full-text stemming and stop words
     )
 
     # Writing a relation upserts its endpoints, deduplicated by embedding
@@ -168,16 +161,20 @@ class RelateAdapter(LadybugAdapter):
             uri: ``relate://<path>`` (file-backed) or ``relate://:memory:``
                 (in-memory). When omitted the adapter resolves to
                 ``{synalinks_home()}/{name or 'database'}.relate``.
-            embedding_model: Required for entity dedup and vector search,
-                as for `LadybugAdapter`.
+            embedding_model: Required for entity dedup and vector search.
+                Without it, entities merge only on an identical key and
+                `entity_similarity_search` needs explicit vectors.
             entity_models: ``Entity`` subclasses; each one is a node label.
             relation_models: ``Relation`` subclasses; each one is an edge
                 type between the labels of its ``subj`` / ``obj``.
             metric: ``"cosine"`` (default), ``"l2"`` or ``"l2sq"``.
+                ``"dotproduct"`` raises `ValueError`: Relate has no
+                dot-product index.
             vector_dim: Embedding dimension. Inferred from the first
                 embedding (or a reopened store's vector index) when omitted.
             dedup_threshold: Similarity above which an incoming entity is a
-                duplicate of its nearest neighbour, as for `LadybugAdapter`.
+                duplicate of its nearest neighbour. ``1.0`` disables dedup;
+                ``0.0`` merges every entity of a label into one.
             wipe_on_start: Whether to clear the database on init.
             name: Optional adapter name.
             analyzer: Lucene analyzer of the full-text indexes (e.g.
