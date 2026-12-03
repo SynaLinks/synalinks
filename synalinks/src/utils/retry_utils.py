@@ -7,7 +7,48 @@ Azure OpenAI TPM quota), so these helpers honor the server-instructed
 errors.
 """
 
+import openai
 from tenacity import wait_exponential
+
+try:
+    from google.auth.exceptions import GoogleAuthError
+except ImportError:  # google-auth is only there with the Vertex AI extras
+    GoogleAuthError = None
+
+# Provider refusals an identical retry cannot change: a key rejected (401), out
+# of credits (402), a model the key may not use (403).
+REFUSED_STATUSES = frozenset({401, 402, 403})
+
+
+def _no_credentials(exc):
+    """Whether `exc` is a client finding no credentials before it sent anything.
+
+    litellm reports these as a 500, so the status alone cannot tell them from a
+    server error: an OpenAI-compatible client (OpenAI, Azure, Mistral embeddings)
+    raises a bare ``openai.OpenAIError``, Vertex AI a ``GoogleAuthError`` it does
+    not mark retryable, Gemini a ``ValueError`` naming the missing API key.
+    """
+    if type(exc) is openai.OpenAIError:  # its subclasses are the API's answers
+        return True
+    if GoogleAuthError is not None and isinstance(exc, GoogleAuthError):
+        return not exc.retryable
+    # shortcut: litellm's Gemini message is the only mark; widen if litellm types it.
+    return type(exc) is ValueError and "Missing Gemini API key" in str(exc)
+
+
+def refused(exc):
+    """Whether no retry can change `exc`: a key refused, or none found to send.
+
+    litellm's exceptions carry the provider's HTTP ``status_code``; a missing
+    key is raised before any request, as the cause of litellm's exception.
+    """
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if getattr(exc, "status_code", None) in REFUSED_STATUSES or _no_credentials(exc):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
 
 
 def retry_after_seconds(exc):

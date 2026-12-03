@@ -8,6 +8,7 @@ import warnings
 import litellm
 from tenacity import before_sleep_log
 from tenacity import retry
+from tenacity import retry_if_exception
 from tenacity import stop_after_attempt
 
 from synalinks.src.api_export import synalinks_export
@@ -19,6 +20,7 @@ from synalinks.src.saving import serialization_lib
 from synalinks.src.utils import model_catalog
 from synalinks.src.utils.file_cache import FileCache
 from synalinks.src.utils.retry_utils import rate_limit_aware_wait
+from synalinks.src.utils.retry_utils import refused
 
 litellm.disable_aiohttp_transport = True
 
@@ -344,6 +346,8 @@ class EmbeddingModel(Module):
             # Honor a rate-limit `Retry-After` header (e.g. Azure OpenAI TPM
             # throttling); fall back to exponential backoff for other errors.
             wait=rate_limit_aware_wait(max_wait=self.retry_max_wait),
+            # A rejected key, no credits, a model not allowed: not sent again.
+            retry=retry_if_exception(lambda exc: not refused(exc)),
             before_sleep=before_sleep_log(logger, logging.WARNING),
             reraise=True,
         )

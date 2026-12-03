@@ -12,7 +12,7 @@ import litellm
 import orjson
 from tenacity import before_sleep_log
 from tenacity import retry
-from tenacity import retry_if_not_exception_type
+from tenacity import retry_if_exception
 from tenacity import stop_after_attempt
 
 from synalinks.src.api_export import synalinks_export
@@ -32,6 +32,7 @@ from synalinks.src.utils import model_catalog
 from synalinks.src.utils.file_cache import FileCache
 from synalinks.src.utils.nlp_utils import shorten_text
 from synalinks.src.utils.retry_utils import rate_limit_aware_wait
+from synalinks.src.utils.retry_utils import refused
 
 litellm.drop_params = True
 litellm.disable_aiohttp_transport = True
@@ -1606,7 +1607,10 @@ class LanguageModel(Module):
             # Honor a rate-limit `Retry-After` header (e.g. Azure OpenAI TPM
             # throttling); fall back to exponential backoff for other errors.
             wait=rate_limit_aware_wait(max_wait=self.retry_max_wait),
-            retry=retry_if_not_exception_type(DeterministicStopError),
+            # Not an empty reply a retry cannot change, nor a refused key.
+            retry=retry_if_exception(
+                lambda e: not isinstance(e, DeterministicStopError) and not refused(e)
+            ),
             before_sleep=before_sleep_log(logger, logging.WARNING),
             reraise=True,
         )

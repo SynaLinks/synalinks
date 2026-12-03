@@ -1529,6 +1529,14 @@ class _FinishReasonAnswer(DataModel):
     answer: str
 
 
+class _StatusError(Exception):
+    """A provider error as litellm raises it: with the HTTP `status_code`."""
+
+    def __init__(self, status_code):
+        super().__init__(f"provider said {status_code}")
+        self.status_code = status_code
+
+
 class FinishReasonTest(testing.TestCase):
     """`finish_reason` is a choice field, so it is reported on the model
     (`last_call_finish_reason`) rather than on the returned message."""
@@ -1583,6 +1591,30 @@ class FinishReasonTest(testing.TestCase):
             await lm(_chat_messages())
         self.assertEqual(mock_completion.call_count, 1)
         self.assertEqual(lm.last_call_finish_reason, "content_filter")
+
+    @patch("litellm.acompletion")
+    async def test_refused_key_is_reported_once_not_retried(self, mock_completion):
+        # A key out of credits (402), rejected (401) or not allowed (403) is
+        # refused again on every retry: each one only adds backoff.
+        for status in (401, 402, 403):
+            mock_completion.reset_mock()
+            mock_completion.side_effect = _StatusError(status)
+            lm = LanguageModel(model="openrouter/mistralai/ministral-3b", retry=3)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                result = await lm(_chat_messages())
+            self.assertEqual(mock_completion.call_count, 1)
+            self.assertIsNone(result)
+            self.assertEqual(lm.cumulated_failed_calls, 1)
+
+    @patch("litellm.acompletion")
+    async def test_server_error_still_retries(self, mock_completion):
+        mock_completion.side_effect = _StatusError(500)
+        lm = LanguageModel(model="ollama/mistral", retry=2)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            await lm(_chat_messages())
+        self.assertEqual(mock_completion.call_count, 2)
 
     @patch("litellm.acompletion")
     async def test_transient_empty_response_still_retries(self, mock_completion):
