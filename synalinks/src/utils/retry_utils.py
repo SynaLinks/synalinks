@@ -9,6 +9,18 @@ errors.
 
 from tenacity import wait_exponential
 
+# Provider refusals an identical retry cannot change: a key rejected (401), out
+# of credits (402), a model the key may not use (403).
+REFUSED_STATUSES = frozenset({401, 402, 403})
+
+
+def refused(exc):
+    """Whether `exc` is a provider refusing the key, which no retry changes.
+
+    litellm's exceptions carry the provider's HTTP ``status_code``.
+    """
+    return getattr(exc, "status_code", None) in REFUSED_STATUSES
+
 
 def retry_after_seconds(exc):
     """Server-instructed retry delay (seconds) for a rate-limit error.
