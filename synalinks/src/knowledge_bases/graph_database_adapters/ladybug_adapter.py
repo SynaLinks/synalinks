@@ -401,6 +401,8 @@ class LadybugAdapter(GraphDatabaseAdapter):
         stemmer: Optional[str] = None,
         stopwords: Optional[str] = None,
         tokenizer: Optional[str] = None,
+        buffer_pool_size: Optional[int] = None,
+        max_db_size: Optional[int] = None,
         **kwargs,
     ):
         """Initialize the Ladybug adapter.
@@ -450,6 +452,16 @@ class LadybugAdapter(GraphDatabaseAdapter):
             tokenizer: FTS index tokenizer (Ladybug's ``tokenizer``
                 arg: ``"simple"`` (default) or ``"jieba"`` for
                 Chinese).
+            buffer_pool_size: Bytes of page cache the database may hold
+                (Ladybug's ``buffer_pool_size``). ``None`` defers to the
+                engine default, 80% of the RAM the system reports: in a
+                container that is the host's RAM, not the container's
+                limit, so pages are never evicted before the container
+                is killed. Set it there.
+            max_db_size: Bytes of address space the database reserves
+                (Ladybug's ``max_db_size``, 8 TiB by default), the
+                largest the file can grow to. ``None`` defers to the
+                engine default.
         """
         if metric not in METRICS:
             raise ValueError(f"`metric` must be one of {METRICS}, got {metric!r}")
@@ -480,6 +492,9 @@ class LadybugAdapter(GraphDatabaseAdapter):
         self.stemmer = stemmer
         self.stopwords = stopwords
         self.tokenizer = tokenizer
+        # The database's memory bounds (``None``: the engine's defaults).
+        self.buffer_pool_size = buffer_pool_size
+        self.max_db_size = max_db_size
 
         # Vector dimension: resolved lazily on the main loop at first write
         # (see `_ensure_vector_dim`) when an embedding model is configured
@@ -497,7 +512,12 @@ class LadybugAdapter(GraphDatabaseAdapter):
         # explicit `vector_dim`, tables are still created eagerly below.
         self._defer_table_creation = bool(self.embedding_model and not vector_dim)
 
-        self._db = lb.Database(self.uri)
+        # Ladybug reads 0 as "its default" for the pool, None for the size.
+        self._db = lb.Database(
+            self.uri,
+            buffer_pool_size=buffer_pool_size or 0,
+            max_db_size=max_db_size,
+        )
         self._con = lb.Connection(self._db)
 
         # Install / load extensions used by the indices below. Failures
