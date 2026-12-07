@@ -263,9 +263,9 @@ class SampledRewardInputsTest(testing.TestCase):
 
         async def respond(*args, **kwargs):
             messages = kwargs["messages"]
-            if "critique" in messages[0]["content"]:
+            if "grade them" in messages[0]["content"]:
                 judge_prompts.append(messages[-1]["content"])
-                content = '{"critique": "Correct.", "reward": 1.0}'
+                content = '{"thinking": "Correct.", "reward": 1.0}'
             else:
                 content = '{"answer": "Paris"}'
             return {"choices": [{"message": {"content": content}}]}
@@ -325,9 +325,9 @@ class CompiledMetricOwnershipTest(testing.TestCase):
         class Response(dict):
             _hidden_params = {"response_cost": 0.01}
 
-        judging = "critique" in kwargs["messages"][0]["content"]
+        judging = "grade them" in kwargs["messages"][0]["content"]
         content = (
-            '{"critique": "ok", "reward": 1.0}' if judging else '{"answer": "Paris"}'
+            '{"thinking": "ok", "reward": 1.0}' if judging else '{"answer": "Paris"}'
         )
         return Response(
             choices=[{"message": {"content": content}}],

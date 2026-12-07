@@ -64,7 +64,7 @@ class SelfCritiqueModuleTest(testing.TestCase):
         )
 
         expected_critique = (
-            """{"critique": "The response provided by the model is accurate and"""
+            """{"thinking": "The response provided by the model is accurate and"""
             """ well-structured. The information about Toulouse's contribution"""
             """ to aerospace and robotics is also relevant. However, consider """
             """adding more conversational tone or humanizing the output slightly"""
@@ -99,6 +99,15 @@ class SelfCritiqueModuleTest(testing.TestCase):
 
         self.assertEqual(result.get_json(), json.loads(expected_string))
 
+    def test_self_critique_thinks_then_rewards(self):
+        critique = SelfCritique(language_model=LanguageModel(model="ollama/mistral"))
+        # The LM thinks (natively for a reasoning model), then only picks a reward.
+        self.assertEqual(
+            list(critique.generator.schema["properties"]), ["thinking", "reward"]
+        )
+        self.assertEqual(critique.reasoning_effort, "low")
+        self.assertFalse(critique.generator.return_inputs)
+
     @patch("litellm.acompletion")
     async def test_self_critique_with_rating_score_type(self, mock_completion):
         class Answer(DataModel):
@@ -127,7 +136,7 @@ class SelfCritiqueModuleTest(testing.TestCase):
 
         mock_completion.return_value = {
             "choices": [
-                {"message": {"content": '{"critique": "Mostly right.", "reward": 4}'}}
+                {"message": {"content": '{"thinking": "Mostly right.", "reward": 4}'}}
             ]
         }
         result = await critique(Answer(answer="Toulouse"))
@@ -154,7 +163,7 @@ class SelfCritiqueModuleTest(testing.TestCase):
             [0.0, 0.05, 0.1],
         )
         mock_completion.return_value = {
-            "choices": [{"message": {"content": '{"critique": "ok", "reward": 0.85}'}}]
+            "choices": [{"message": {"content": '{"thinking": "ok", "reward": 0.85}'}}]
         }
         result = await critique(Answer(answer="x"))
         self.assertAlmostEqual(result.get("reward"), 0.85)
@@ -221,7 +230,7 @@ class SelfCritiqueModuleTest(testing.TestCase):
         critique = SelfCritique(language_model=language_model, return_inputs=False)
         self.assertFalse(critique.built)
         mock_completion.return_value = {
-            "choices": [{"message": {"content": '{"critique": "ok", "reward": 0.9}'}}]
+            "choices": [{"message": {"content": '{"thinking": "ok", "reward": 0.9}'}}]
         }
         result = await critique(Answer(answer="Toulouse"))
         self.assertTrue(critique.built)

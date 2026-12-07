@@ -424,10 +424,12 @@ appearance.
 
 ### SelfCritique
 
-Generates an answer, then scores it with a reward function, and returns
-both the answer and the score. A downstream module can use the score to
-decide whether to accept the answer, retry, or escalate to a stronger
-model.
+Grades its inputs, typically an answer: the model thinks step by step,
+then picks a reward, and the module returns the inputs with that reasoning
+as `critique` and the `reward`. With a reasoning model the reasoning comes
+from its native thinking, so the model only writes the reward. A
+downstream module can use the reward to decide whether to accept the
+answer, retry, or escalate to a stronger model.
 
 ```python
 outputs = await synalinks.SelfCritique(
@@ -435,9 +437,9 @@ outputs = await synalinks.SelfCritique(
 )(inputs)
 ```
 
-By default the reward is a `synalinks.Score` (eleven values from 0.0 to
+By default the reward is a `synalinks.FineScore` (21 values from 0.0 to
 1.0). Pass `score_type=synalinks.Rating` (1 to 5), `Rating10`, `Rating20`
-or `FineScore` to let the model grade on another scale: the module spells
+or `Score`, or its name as a string (`"rating_10"`), to let the model grade on another scale: the module spells
 the scale out in its default instructions and in the output schema, and
 normalizes the picked value back to 0.0..1.0 before returning it.
 
