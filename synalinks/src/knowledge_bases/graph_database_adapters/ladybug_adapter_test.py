@@ -7,6 +7,7 @@ with a deterministic stub (no LLM calls) so dedup behaviour is
 verifiable.
 """
 
+import os
 import sys
 import time
 import unittest
@@ -3526,3 +3527,48 @@ class ExtensionInstallRetryTest(testing.TestCase):
             with self.assertRaises(TimeoutError):
                 LadybugAdapter._install_extension(None, "fts")
             self.assertEqual(connection.return_value.execute.call_count, 1)
+
+
+class LadybugMemoryBoundsTest(testing.TestCase):
+    """`buffer_pool_size` and `max_db_size` reach the database."""
+
+    module = "synalinks.src.knowledge_bases.graph_database_adapters.ladybug_adapter"
+
+    def _database_kwargs(self, make):
+        """The keyword arguments the store at `path` was opened with (the
+        extension-install probe opens a throwaway in-memory one as well)."""
+        import ladybug as lb
+
+        path = os.path.join(self.get_temp_dir(), "graph.lb")
+        with patch(f"{self.module}.lb.Database", wraps=lb.Database) as database:
+            store = make(f"ladybug://{path}")
+        getattr(store, "graph_adapter", store).close()
+        (call,) = [c for c in database.call_args_list if c.args[:1] == (path,)]
+        return call.kwargs
+
+    def _adapter(self, **kwargs):
+        return lambda uri: LadybugAdapter(
+            uri=uri, entity_models=[Person], vector_dim=3, **kwargs
+        )
+
+    def test_bounds_are_passed_to_the_database(self):
+        kwargs = self._database_kwargs(
+            self._adapter(buffer_pool_size=64 * 2**20, max_db_size=2**34)
+        )
+        self.assertEqual(kwargs["buffer_pool_size"], 64 * 2**20)
+        self.assertEqual(kwargs["max_db_size"], 2**34)
+
+    def test_omitted_bounds_keep_the_engine_defaults(self):
+        kwargs = self._database_kwargs(self._adapter())
+        self.assertEqual(kwargs["buffer_pool_size"], 0)
+        self.assertIsNone(kwargs["max_db_size"])
+
+    def test_a_knowledge_base_forwards_the_bounds(self):
+        from synalinks.src.knowledge_bases.knowledge_base import KnowledgeBase
+
+        kwargs = self._database_kwargs(
+            lambda uri: KnowledgeBase(
+                graph_uri=uri, entity_models=[Person], buffer_pool_size=64 * 2**20
+            )
+        )
+        self.assertEqual(kwargs["buffer_pool_size"], 64 * 2**20)

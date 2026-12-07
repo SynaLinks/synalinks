@@ -2042,3 +2042,48 @@ class DuckDBAdapterHybridSearchTest(testing.TestCase):
         ids = {r["id"] for r in results}
         self.assertIn("d1", ids)
         self.assertIn("d2", ids)
+
+
+class DuckDBAdapterMemoryLimitTest(testing.TestCase):
+    """`memory_limit` bounds the database, encrypted or not."""
+
+    def _limit(self, **kwargs):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            adapter = DuckDBAdapter(uri=os.path.join(temp_dir, "test.db"), **kwargs)
+            try:
+                with adapter._connect() as con:
+                    return con.execute(
+                        "SELECT current_setting('memory_limit')"
+                    ).fetchone()[0]
+            finally:
+                adapter.close()
+
+    def test_memory_limit_bounds_the_database(self):
+        self.assertEqual(self._limit(memory_limit=2**30), "1.0 GiB")
+
+    def test_memory_limit_bounds_an_encrypted_database(self):
+        self.assertEqual(self._limit(memory_limit=2**30, encryption_key="key"), "1.0 GiB")
+
+    def test_omitted_memory_limit_keeps_the_default(self):
+        default = (
+            duckdb.connect(":memory:")
+            .execute("SELECT current_setting('memory_limit')")
+            .fetchone()[0]
+        )
+        self.assertEqual(self._limit(), default)
+
+    def test_a_knowledge_base_forwards_the_memory_limit(self):
+        from synalinks.src.knowledge_bases.knowledge_base import KnowledgeBase
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            kb = KnowledgeBase(
+                uri=f"duckdb://{os.path.join(temp_dir, 'kb.db')}", memory_limit=2**30
+            )
+            try:
+                with kb.sql_adapter._connect() as con:
+                    limit = con.execute(
+                        "SELECT current_setting('memory_limit')"
+                    ).fetchone()[0]
+            finally:
+                kb.sql_adapter.close()
+        self.assertEqual(limit, "1.0 GiB")

@@ -341,3 +341,85 @@ class LanceDBAdapterTest(testing.TestCase):
         ids = {r["id"] for r in results}
         self.assertIn("D0", ids)
         self.assertIn("score", results[0])
+
+
+class LanceDBAdapterCacheSizeTest(testing.TestCase):
+    """The cache sizes reach LanceDB's session."""
+
+    module = "synalinks.src.knowledge_bases.database_adapters.lancedb_adapter"
+
+    def _session(self, **kwargs):
+        import lancedb
+
+        with (
+            tempfile.TemporaryDirectory() as temp_dir,
+            patch("lancedb.connect", wraps=lancedb.connect) as connect,
+            patch("lancedb.Session", wraps=lancedb.Session) as session,
+        ):
+            LanceDBAdapter(uri=os.path.join(temp_dir, "db.lance"), **kwargs)
+        return connect.call_args.kwargs["session"], session.call_args
+
+    def test_cache_sizes_reach_the_session(self):
+        made, call = self._session(
+            index_cache_size_bytes=2**28, metadata_cache_size_bytes=2**26
+        )
+        self.assertIsNotNone(made)
+        self.assertEqual(
+            call.kwargs,
+            {"index_cache_size_bytes": 2**28, "metadata_cache_size_bytes": 2**26},
+        )
+
+    def test_omitted_cache_sizes_keep_the_default_session(self):
+        made, call = self._session()
+        self.assertIsNone(made)
+        self.assertIsNone(call)
+
+
+class LanceDBAdapterLazyScanTest(testing.TestCase):
+    """A file-backed table is scanned lazily, never loaded whole; an
+    in-memory one (already in memory) is read as it is."""
+
+    rows = [("C1", "Alice", "USA"), ("C2", "Bob", "UK"), ("C3", "Carol", "USA")]
+
+    async def _adapter(self, uri):
+        a = LanceDBAdapter(uri=uri, data_models=[Customer])
+        await a.update(
+            [
+                Customer(id=i, name=n, country=c).to_json_data_model()
+                for i, n, c in self.rows
+            ]
+        )
+        return a
+
+    async def _exercise(self, a):
+        """sql (with a self-join), regex search and rename: their results."""
+        joined = await a.sql(
+            "SELECT a.id FROM Customer a JOIN Customer b "
+            "ON a.country = b.country AND a.id < b.id"
+        )
+        found = await a.regex_search("^Bob$", table_name="Customer", fields=["name"], k=5)
+        await a.rename("Customer", table_name="Client")
+        renamed = await a.sql("SELECT id FROM Client ORDER BY id")
+        return (
+            [r["id"] for r in joined],
+            [r["id"] for r in found],
+            [r["id"] for r in renamed],
+        )
+
+    async def test_a_file_backed_table_is_never_loaded_whole(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        a = await self._adapter(f"lancedb://{os.path.join(d, 'kb.lance')}")
+        table_class = type(a._db.open_table("Customer"))
+        with patch.object(
+            table_class, "to_arrow", side_effect=AssertionError("loaded whole")
+        ):
+            results = await self._exercise(a)
+        self.assertEqual(results, (["C1"], ["C2"], ["C1", "C2", "C3"]))
+        # The renamed table keeps its schema, under its new title.
+        (model,) = a.get_symbolic_data_models()
+        self.assertEqual(model.get_schema()["title"], "Client")
+
+    async def test_an_in_memory_table_is_read_as_it_is(self):
+        a = await self._adapter("lancedb://:memory:")
+        self.assertEqual(await self._exercise(a), (["C1"], ["C2"], ["C1", "C2", "C3"]))

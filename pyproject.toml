@@ -36,7 +36,7 @@ dependencies = [
   "ladybug>=0.19.1,<0.20",
   # E2B's chart extraction for the sandbox's Result.chart (MIT).
   "e2b-charts>=1.0.0",
-  "lancedb>=0.30.2",
+  "lancedb[pylance]>=0.30.2",
   "litellm>=1.106.0",
   "markdown-it-py",
   "matplotlib",
