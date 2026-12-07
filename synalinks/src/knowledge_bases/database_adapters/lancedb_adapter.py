@@ -32,6 +32,7 @@ from typing import Union
 
 import orjson
 import pyarrow as pa
+import pyarrow.dataset
 
 from synalinks.src.backend import EmbeddingRequest
 from synalinks.src.backend import JsonDataModel
@@ -738,8 +739,13 @@ class LanceDBAdapter(DatabaseAdapter):
         if table_description is not None:
             schema["description"] = table_description
         if new != old:
-            data = self._db.open_table(old).to_arrow()
-            data = data.replace_schema_metadata({_SCHEMA_META_KEY: orjson.dumps(schema)})
+            # The rows streamed into the new table, a batch at a time.
+            metadata = {_SCHEMA_META_KEY: orjson.dumps(schema)}
+            rows = self._dataset(old).scanner().to_reader()
+            data = pa.RecordBatchReader.from_batches(
+                rows.schema.with_metadata(metadata),
+                (batch.replace_schema_metadata(metadata) for batch in rows),
+            )
             tbl = self._db.create_table(new, data=data)
             self._db.drop_table(old)
             self._rebuild_fts_indexes(tbl, new)
@@ -891,6 +897,16 @@ class LanceDBAdapter(DatabaseAdapter):
 
     # -- sql (delegated to DuckDB scanning the Lance datasets) -----------------
 
+    def _dataset(self, table):
+        """``table``'s rows as a pyarrow dataset, read lazily: its Lance
+        dataset, of which a scan reads only the columns and rows it needs, a
+        batch at a time. An in-memory database has none (its rows are
+        already in memory): its Arrow table, wrapped."""
+        tbl = self._db.open_table(table)
+        if self.uri == ":memory:":
+            return pyarrow.dataset.dataset(tbl.to_arrow())
+        return tbl.to_lance()
+
     async def sql(
         self,
         sql: str,
@@ -901,9 +917,11 @@ class LanceDBAdapter(DatabaseAdapter):
     ):
         """Run SQL over the LanceDB tables via DuckDB.
 
-        LanceDB has no SQL engine; DuckDB scans each table (registered as an
-        Arrow view under its table name) so ``SELECT`` / joins / aggregates
-        work. Only ``SELECT`` statements are accepted (the views are read-only
+        LanceDB has no SQL engine; DuckDB scans each table (registered under
+        its table name as its Lance dataset) so ``SELECT`` / joins /
+        aggregates work. The scan is lazy: DuckDB reads only the columns and
+        rows the query needs, in batches, instead of the whole table. Only
+        ``SELECT`` statements are accepted (the views are read-only
         snapshots, so a write could not reach LanceDB), and the connection has
         no access to the host's files.
         """
@@ -923,7 +941,7 @@ class LanceDBAdapter(DatabaseAdapter):
         con = duckdb.connect(":memory:")
         try:
             for table in self._db.table_names():
-                con.register(table, self._db.open_table(table).to_arrow())
+                con.register(table, self._dataset(table))
             # Blocks `read_csv('/etc/passwd')`, `COPY ... TO`; cannot be re-enabled.
             con.execute("SET enable_external_access=false;")
             arrow_table = con.sql(sql, params=params or None).to_arrow_table()
@@ -1107,13 +1125,15 @@ class LanceDBAdapter(DatabaseAdapter):
         except re.error as e:
             raise RuntimeError(f"Invalid regex pattern for table '{table}': {e}")
 
-        tbl = self._db.open_table(table)
         out = []
-        for row in tbl.to_arrow().to_pylist():
-            if any(isinstance(row.get(c), str) and compiled.search(row[c]) for c in cols):
-                out.append(self._decode_row(row, json_cols, remove_embedding=False))
-                if len(out) >= k:
-                    break
+        for batch in self._dataset(table).to_batches():
+            for row in batch.to_pylist():
+                if any(
+                    isinstance(row.get(c), str) and compiled.search(row[c]) for c in cols
+                ):
+                    out.append(self._decode_row(row, json_cols, remove_embedding=False))
+                    if len(out) >= k:
+                        return format_search_results(out, output_format)
         return format_search_results(out, output_format)
 
     async def hybrid_search(self, *args, **kwargs):
