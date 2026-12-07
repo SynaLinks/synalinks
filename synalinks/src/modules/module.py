@@ -964,7 +964,7 @@ class Module(BackendModule, Operation, SynalinksSaveable):
 
         # If the module has a build method, call it with our input schemas.
         if not utils.is_default(self.build):
-            if len(call_spec.first_arg) == 1:
+            if tree.is_nested(call_spec.first_arg) and len(call_spec.first_arg) == 1:
                 await self.build(call_spec.first_arg[0])
             else:
                 await self.build(call_spec.first_arg)
