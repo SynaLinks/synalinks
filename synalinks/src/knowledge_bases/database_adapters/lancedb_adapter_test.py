@@ -341,3 +341,35 @@ class LanceDBAdapterTest(testing.TestCase):
         ids = {r["id"] for r in results}
         self.assertIn("D0", ids)
         self.assertIn("score", results[0])
+
+
+class LanceDBAdapterCacheSizeTest(testing.TestCase):
+    """The cache sizes reach LanceDB's session."""
+
+    module = "synalinks.src.knowledge_bases.database_adapters.lancedb_adapter"
+
+    def _session(self, **kwargs):
+        import lancedb
+
+        with (
+            tempfile.TemporaryDirectory() as temp_dir,
+            patch("lancedb.connect", wraps=lancedb.connect) as connect,
+            patch("lancedb.Session", wraps=lancedb.Session) as session,
+        ):
+            LanceDBAdapter(uri=os.path.join(temp_dir, "db.lance"), **kwargs)
+        return connect.call_args.kwargs["session"], session.call_args
+
+    def test_cache_sizes_reach_the_session(self):
+        made, call = self._session(
+            index_cache_size_bytes=2**28, metadata_cache_size_bytes=2**26
+        )
+        self.assertIsNotNone(made)
+        self.assertEqual(
+            call.kwargs,
+            {"index_cache_size_bytes": 2**28, "metadata_cache_size_bytes": 2**26},
+        )
+
+    def test_omitted_cache_sizes_keep_the_default_session(self):
+        made, call = self._session()
+        self.assertIsNone(made)
+        self.assertIsNone(call)

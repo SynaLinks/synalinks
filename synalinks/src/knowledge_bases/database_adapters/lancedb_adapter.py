@@ -138,6 +138,8 @@ class LanceDBAdapter(DatabaseAdapter):
         vector_dim=None,
         wipe_on_start=False,
         name=None,
+        index_cache_size_bytes=None,
+        metadata_cache_size_bytes=None,
         **kwargs,
     ):
         """Initialize the LanceDB adapter.
@@ -164,6 +166,12 @@ class LanceDBAdapter(DatabaseAdapter):
             wipe_on_start (bool): Whether to clear the database on init.
                 Defaults to `False`.
             name (str): Optional adapter name, also the default folder stem.
+            index_cache_size_bytes (int): Optional. Bytes of index cache the
+                connection may hold (LanceDB's `Session`). `None` keeps
+                LanceDB's default, a fixed size that is not the
+                container's: set it where memory is bounded.
+            metadata_cache_size_bytes (int): Optional. Bytes of metadata
+                cache, likewise.
         """
         import lancedb
 
@@ -189,9 +197,20 @@ class LanceDBAdapter(DatabaseAdapter):
         self.metric = metric
         self.vss_key = vss_key
         self.name = name
+        self.index_cache_size_bytes = index_cache_size_bytes
+        self.metadata_cache_size_bytes = metadata_cache_size_bytes
 
+        # Its caches bounded when asked; else LanceDB's default session.
+        session = None
+        if index_cache_size_bytes is not None or metadata_cache_size_bytes is not None:
+            session = lancedb.Session(
+                index_cache_size_bytes=index_cache_size_bytes,
+                metadata_cache_size_bytes=metadata_cache_size_bytes,
+            )
         # LanceDB's own in-memory store, private to this connection.
-        self._db = lancedb.connect("memory://" if self.uri == ":memory:" else self.uri)
+        self._db = lancedb.connect(
+            "memory://" if self.uri == ":memory:" else self.uri, session=session
+        )
 
         if wipe_on_start:
             self.wipe_database()

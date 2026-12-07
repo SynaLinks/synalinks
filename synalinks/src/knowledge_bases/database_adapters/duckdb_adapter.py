@@ -190,6 +190,7 @@ class DuckDBAdapter(DatabaseAdapter):
         wipe_on_start=False,
         name=None,
         encryption_key=None,
+        memory_limit=None,
         **kwargs,
     ):
         """Initialize the DuckDB adapter.
@@ -236,6 +237,11 @@ class DuckDBAdapter(DatabaseAdapter):
             name (str): Optional adapter name, also the default file stem.
             encryption_key (str): Optional key to encrypt the database file
                 at rest. Never serialized with the adapter's config.
+            memory_limit (int): Optional. Bytes of memory the database may
+                use (DuckDB's `memory_limit`); past it a query spills to
+                disk. `None` keeps DuckDB's default, 80% of the RAM the
+                system reports: in a container that is often the host's
+                RAM, not the container's limit, so set it there.
         """
         # Resolve URI → backing path. ``None`` defaults to
         # ``{synalinks_home()}/{name or 'database'}.db`` so a no-args
@@ -245,6 +251,7 @@ class DuckDBAdapter(DatabaseAdapter):
 
         # Bound as a `?` param to ATTACH; deliberately excluded from get_config().
         self._encryption_key: Optional[str] = encryption_key
+        self.memory_limit = memory_limit
 
         self.embedding_model = _get_em(embedding_model)
 
@@ -350,14 +357,20 @@ class DuckDBAdapter(DatabaseAdapter):
             params,
         )
 
+    def _config(self):
+        """The settings the database's connections open with."""
+        if self.memory_limit is None:
+            return {}
+        return {"memory_limit": f"{int(self.memory_limit)}B"}
+
     def _open_main_connection(self):
         """Open the persistent connection used by every operation."""
         if self._encryption_key is not None:
-            con = duckdb.connect(":memory:")
+            con = duckdb.connect(":memory:", config=self._config())
             self._attach_db(con)
             con.execute(f"USE {_ATTACH_ALIAS}")
             return con
-        return duckdb.connect(self.uri, read_only=False)
+        return duckdb.connect(self.uri, read_only=False, config=self._config())
 
     @contextmanager
     def _connect(self, read_only=False):
@@ -369,11 +382,11 @@ class DuckDBAdapter(DatabaseAdapter):
         """
         if self._con is None:
             if self._encryption_key is not None:
-                con = duckdb.connect(":memory:")
+                con = duckdb.connect(":memory:", config=self._config())
                 self._attach_db(con, read_only=read_only)
                 con.execute(f"USE {_ATTACH_ALIAS}")
             else:
-                con = duckdb.connect(self.uri, read_only=read_only)
+                con = duckdb.connect(self.uri, read_only=read_only, config=self._config())
             try:
                 yield con
             finally:
