@@ -216,6 +216,31 @@ class ModuleTest(testing.TestCase):
         self.assertTrue(recorder.built)
         self.assertEqual(recorder.fields, ("query",))
 
+        # A one-element list is still unwrapped to its data model.
+        recorder = Recorder()
+        await recorder([modules.Input(data_model=Query)])
+        self.assertEqual(recorder.fields, ("query",))
+
+    async def test_custom_build_receives_a_one_key_dict_whole(self):
+        """A custom `build` is called with a one-key dict, not its key `0`."""
+
+        class Query(backend.DataModel):
+            query: str
+
+        class Recorder(modules.Module):
+            async def build(self, inputs):
+                self.keys = tuple(inputs)
+
+            async def call(self, inputs):
+                return inputs
+
+            async def compute_output_spec(self, inputs):
+                return inputs
+
+        recorder = Recorder()
+        await recorder({"q": modules.Input(data_model=Query)})
+        self.assertEqual(recorder.keys, ("q",))
+
     async def _hook_parents(self, gather):
         # A parent awaiting two children, one after the other or concurrently:
         # each child's hooks must name the parent's call as their parent.

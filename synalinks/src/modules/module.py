@@ -964,10 +964,11 @@ class Module(BackendModule, Operation, SynalinksSaveable):
 
         # If the module has a build method, call it with our input schemas.
         if not utils.is_default(self.build):
-            if tree.is_nested(call_spec.first_arg) and len(call_spec.first_arg) == 1:
-                await self.build(call_spec.first_arg[0])
+            first_arg = call_spec.first_arg
+            if isinstance(first_arg, (list, tuple)) and len(first_arg) == 1:
+                await self.build(first_arg[0])
             else:
-                await self.build(call_spec.first_arg)
+                await self.build(first_arg)
             # Check input spec again (after build, since self.input_spec
             # may have been updated
             self._assert_input_compatibility(call_spec.first_arg)
