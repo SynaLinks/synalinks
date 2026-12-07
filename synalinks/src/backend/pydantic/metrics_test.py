@@ -62,6 +62,23 @@ class MetricsTest(testing.TestCase):
             Holder(value=6)
 
 
+class GetScoreTypeFromStringTest(testing.TestCase):
+    def test_class_and_string_names(self):
+        from synalinks.src.backend.pydantic.metrics import FineScore
+        from synalinks.src.backend.pydantic.metrics import Rating10
+        from synalinks.src.backend.pydantic.metrics import get_score_type
+
+        self.assertIs(get_score_type(Rating), Rating)
+        for name in ("Rating", "rating", "RATING"):
+            self.assertIs(get_score_type(name), Rating)
+        for name in ("FineScore", "fine_score", "finescore"):
+            self.assertIs(get_score_type(name), FineScore)
+        for name in ("Rating10", "rating10", "rating_10"):
+            self.assertIs(get_score_type(name), Rating10)
+        with self.assertRaises(ValueError):
+            get_score_type("stars")
+
+
 class CustomScoreTypeSerializationTest(testing.TestCase):
     def test_custom_scale_round_trips(self):
         import enum

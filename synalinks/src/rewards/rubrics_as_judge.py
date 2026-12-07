@@ -457,7 +457,9 @@ class RubricsAsJudge(ProgramAsJudge):
         examples (list): Optional examples for the prompt.
         instructions (str): Optional judge instructions.
         score_type (type | str): Per-criterion score scale. Defaults to `Rating20`.
-            Language model only.
+            Language model only. A score type class (`synalinks.Rating10`) or
+            its name as a string, case and underscores ignored (`"Rating10"`,
+            `"rating_10"`).
         reduction (str): Reward reduction. Defaults to `"mean"`.
         name (str): Optional reward name.
         in_mask (list): Optional fields to keep before judging.

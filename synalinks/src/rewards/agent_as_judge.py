@@ -356,7 +356,9 @@ class AgentAsJudge(ProgramAsJudge):
         score_type (type | str): Optional. The scale the judge picks the reward
             from: `synalinks.Rating20` (default), `synalinks.Score`,
             `synalinks.FineScore`, `synalinks.Rating`, `synalinks.Rating10`, any
-            `Enum` whose members are `int` or `float`, or the name of one of them.
+            `Enum` whose members are `int` or `float`, or its name as a
+            string, case and underscores ignored (`"Rating"`, `"rating"`,
+            `"fine_score"`, `"rating_10"`).
             The reward is always normalized to a float between 0.0 and 1.0.
         max_iterations (int): Optional. The maximum number of tool-calling
             turns before the judge must grade (Default to 5).

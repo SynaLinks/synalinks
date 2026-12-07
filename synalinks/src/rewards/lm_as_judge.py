@@ -152,7 +152,9 @@ class LMAsJudge(ProgramAsJudge):
         score_type (type | str): Optional. The scale the judge picks the reward
             from: `synalinks.FineScore` (default), `synalinks.Score`,
             `synalinks.Rating`, `synalinks.Rating10`, `synalinks.Rating20`, any
-            `Enum` whose members are `int` or `float`, or the name of one of them.
+            `Enum` whose members are `int` or `float`, or its name as a
+            string, case and underscores ignored (`"Rating"`, `"rating"`,
+            `"fine_score"`, `"rating_10"`).
             The reward is always normalized to a float between 0.0 and 1.0.
         reduction (str): Optional. The reward reduction (Default to `"mean"`).
         name (str): Optional. string name of the reward instance.

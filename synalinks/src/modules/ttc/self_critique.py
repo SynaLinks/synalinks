@@ -257,7 +257,8 @@ class SelfCritique(Module):
             language model picks the reward from: `synalinks.FineScore`
             (default), `synalinks.Score`, `synalinks.Rating`, `synalinks.Rating10`,
             `synalinks.Rating20`, any `Enum` whose members are `int` or `float`,
-            or the name of one of them.
+            or its name as a string, case and underscores ignored (`"Rating"`,
+            `"rating"`, `"fine_score"`, `"rating_10"`).
             The output `reward` is always normalized to a float between 0.0 and 1.0.
         return_inputs (bool): Optional. Whether or not to concatenate the inputs to
             the outputs (Default to True) (see `Generator`).
