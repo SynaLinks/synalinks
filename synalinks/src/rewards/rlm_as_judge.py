@@ -456,7 +456,9 @@ class RLMAsJudge(ProgramAsJudge):
         score_type (type | str): Optional. The scale bounding the reward:
             `synalinks.Rating20` (default), `synalinks.Score`,
             `synalinks.FineScore`, `synalinks.Rating`, `synalinks.Rating10`, any
-            `Enum` whose members are `int` or `float`, or the name of one of them.
+            `Enum` whose members are `int` or `float`, or its name as a
+            string, case and underscores ignored (`"Rating"`, `"rating"`,
+            `"fine_score"`, `"rating_10"`).
             Any integer or float between the lowest and highest member is
             accepted; the reward is always normalized to a float between 0.0
             and 1.0.

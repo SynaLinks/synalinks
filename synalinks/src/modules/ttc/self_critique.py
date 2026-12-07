@@ -3,6 +3,7 @@
 
 import copy
 
+from synalinks.src import ops
 from synalinks.src.api_export import synalinks_export
 from synalinks.src.backend import DataModel
 from synalinks.src.backend import Field
@@ -21,6 +22,7 @@ from synalinks.src.modules.decision_models.decision_model import UnsupportedSche
 from synalinks.src.modules.decision_models.decision_model import score_schema
 from synalinks.src.modules.language_models import get as _get_lm
 from synalinks.src.modules.module import Module
+from synalinks.src.modules.ttc.chain_of_thought import Thinking
 from synalinks.src.saving import serialization_lib
 
 
@@ -53,6 +55,36 @@ _NORMALIZED_REWARD_SCHEMA = {
         "normalized between 0.0 (very bad) and 1.0 (very good)"
     ),
 }
+
+
+def thinking_with_reward_schema(score_type):
+    """Build the default `SelfCritique` schema for a given score type.
+
+    The language model thinks step by step in a `thinking` field, then picks
+    a `reward` from the members of `score_type`. With a `reasoning_effort`, a
+    reasoning model fills `thinking` from its native reasoning instead.
+
+    Args:
+        score_type (type | str): The score scale (see `get_score_type`).
+
+    Returns:
+        (dict): The JSON schema handed to the underlying `Generator`.
+    """
+    schema = critique_with_reward_schema(score_type)
+    reward = schema["properties"]["reward"]
+    reward["description"] = (
+        f"The reward grading the inputs ({score_type_description(score_type)})"
+    )
+    return {
+        "title": "ThinkingWithReward",
+        "type": "object",
+        "properties": {
+            "thinking": Thinking.get_schema()["properties"]["thinking"],
+            "reward": reward,
+        },
+        "required": ["thinking", "reward"],
+        "additionalProperties": False,
+    }
 
 
 def critique_with_reward_schema(score_type):
@@ -137,8 +169,8 @@ def default_critique_instructions(score_type=None, return_reward=True):
             "an elaborated critique of them."
         )
     return (
-        "Your task is to carefully examine the provided inputs and write an "
-        "elaborated critique of them, then grade them with a reward. The reward "
+        "Your task is to carefully examine the provided inputs, think step by "
+        "step about their quality, then grade them with a reward. The reward "
         f"is {score_type_description(score_type)}."
     )
 
@@ -163,13 +195,16 @@ def _normalized_reward_schema(schema):
     ]
 )
 class SelfCritique(Module):
-    """Useful to critique the given inputs.
+    """Useful to grade the given inputs.
 
-    This component critique the inputs given and eventually generate
-    an intermediate reward between 0.0 and 1.0.
+    By default the language model thinks step by step about the inputs, then
+    grades them with a `reward` between 0.0 and 1.0; the output holds that
+    reasoning as `critique` and the `reward`. With a reasoning model, the
+    reasoning comes from its native thinking (`reasoning_effort`, default
+    `"low"`), so the model only writes the reward, which is faster.
 
-    You can enable or disable the intermediate reward computation by
-    using the `return_reward` flag (default to True).
+    With `return_reward=False`, it writes an elaborated `critique` of the
+    inputs instead, with no reward.
 
     The scale the language model picks the reward from is controlled by
     `score_type`: `synalinks.FineScore` (default, 21 float levels), a
@@ -247,17 +282,22 @@ class SelfCritique(Module):
         reasoning_effort (string): Optional. The reasoning effort for the LM call
             between ['minimal', 'low', 'medium', 'high', 'xhigh', 'disable',
             'none', None].
-            Default to None (the provider default).
+            Default to 'low': a reasoning model fills the `critique` from its
+            native reasoning. With 'none' or 'disable', the model writes its
+            step by step thinking as a regular field.
         use_inputs_schema (bool): Optional. Whether or not use the inputs schema in
             the prompt (Default to False) (see `Generator`).
         use_outputs_schema (bool): Optional. Whether or not use the outputs schema in
             the prompt (Default to False) (see `Generator`).
-        return_reward (bool): Optional. Whether or not to compute an intermediate reward.
+        return_reward (bool): Optional. Whether to output the reasoning as
+            `critique` and a `reward` (default to True), or only an elaborated
+            `critique`.
         score_type (type | str): Optional. Language model only. The scale the
             language model picks the reward from: `synalinks.FineScore`
             (default), `synalinks.Score`, `synalinks.Rating`, `synalinks.Rating10`,
             `synalinks.Rating20`, any `Enum` whose members are `int` or `float`,
-            or the name of one of them.
+            or its name as a string, case and underscores ignored (`"Rating"`,
+            `"rating"`, `"fine_score"`, `"rating_10"`).
             The output `reward` is always normalized to a float between 0.0 and 1.0.
         return_inputs (bool): Optional. Whether or not to concatenate the inputs to
             the outputs (Default to True) (see `Generator`).
@@ -265,9 +305,8 @@ class SelfCritique(Module):
         description (str): Optional. The description of the module.
         trainable (bool): Whether the module's variables should be trainable.
         decision_model (DecisionModel): Optional. A decision model to grade
-            with instead of the language model. It does not write a critique:
-            the output has no `critique` field, and `return_reward` must be
-            True.
+            with instead of the language model. It does not write text: the
+            output has only the `reward`, and `return_reward` must be True.
     """
 
     def __init__(
@@ -331,7 +370,8 @@ class SelfCritique(Module):
         self.max_tokens = max_tokens
         self.top_p = top_p
         self.top_k = top_k
-        self.reasoning_effort = reasoning_effort
+        # Like `ChainOfThought`: a reasoning model fills `thinking` natively.
+        self.reasoning_effort = "low" if reasoning_effort is None else reasoning_effort
         self.use_inputs_schema = use_inputs_schema
         self.use_outputs_schema = use_outputs_schema
         self.return_reward = return_reward
@@ -340,7 +380,7 @@ class SelfCritique(Module):
         if use_decision_model:
             schema = decision_model_reward_schema()
         elif self.return_reward:
-            schema = critique_with_reward_schema(self.score_type)
+            schema = thinking_with_reward_schema(self.score_type)
         else:
             schema = Critique.get_schema()
 
@@ -359,27 +399,36 @@ class SelfCritique(Module):
             reasoning_effort=self.reasoning_effort,
             use_inputs_schema=self.use_inputs_schema,
             use_outputs_schema=self.use_outputs_schema,
-            return_inputs=self.return_inputs,
             name="generator_" + self.name,
         )
 
     async def call(self, inputs, training=False):
         outputs = await self.generator(inputs, training=training)
-        if outputs is None or not self.return_reward:
-            return outputs
-        # `reward` moves from the native `score_type` scale to a 0..1 float; the
-        # generator keeps the native scale (schema, prompt, recorded predictions).
-        schema = _normalized_reward_schema(outputs.get_schema())
-        if is_symbolic_data_model(outputs):
-            return SymbolicDataModel(schema=schema, name=outputs.name)
-        json = dict(outputs.get_json())
-        reward = json.get("reward")
-        if isinstance(reward, dict):
-            # A decision model's score answer: its level index, out of the top.
-            json["reward"] = reward["score"] / (len(reward["legend"]) - 1)
-        elif reward is not None:
-            json["reward"] = normalize_score(reward, self.score_type)
-        return JsonDataModel(json=json, schema=schema, name=outputs.name)
+        if outputs is None:
+            return None
+        if self.return_reward:
+            # Reward scaled to 0..1, `thinking` output as `critique`.
+            if self.decision_model is not None:
+                schema = _normalized_reward_schema(outputs.get_schema())
+            else:
+                schema = _normalized_reward_schema(CritiqueWithReward.get_schema())
+            if is_symbolic_data_model(outputs):
+                outputs = SymbolicDataModel(schema=schema, name=outputs.name)
+            else:
+                json = dict(outputs.get_json())
+                reward = json.pop("reward", None)
+                if isinstance(reward, dict):
+                    # A decision model's score answer: its level index, out of the top.
+                    reward = reward["score"] / (len(reward["legend"]) - 1)
+                elif reward is not None:
+                    reward = normalize_score(reward, self.score_type)
+                if self.decision_model is None:
+                    json = {"critique": json.pop("thinking", "")}
+                json["reward"] = reward
+                outputs = JsonDataModel(json=json, schema=schema, name=outputs.name)
+        if self.return_inputs:
+            return await ops.concat(inputs, outputs, name="with_inputs_" + self.name)
+        return outputs
 
     def get_config(self):
         config = {

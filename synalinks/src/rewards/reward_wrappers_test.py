@@ -395,7 +395,7 @@ class ProgramAsJudgeInputsTest(testing.TestCase):
     @patch("litellm.acompletion")
     async def test_three_input_program_gets_x_and_tolerates_none(self, mock_completion):
         mock_completion.return_value = {
-            "choices": [{"message": {"content": '{"critique": "Ok", "reward": 1.0}'}}]
+            "choices": [{"message": {"content": '{"thinking": "Ok", "reward": 1.0}'}}]
         }
         judge = await self._functional_judge(with_x=True)
         cases = [
@@ -420,7 +420,7 @@ class ProgramAsJudgeInputsTest(testing.TestCase):
         # Existing judges are declared with two inputs: passing them a third
         # would break their input structure.
         mock_completion.return_value = {
-            "choices": [{"message": {"content": '{"critique": "Ok", "reward": 1.0}'}}]
+            "choices": [{"message": {"content": '{"thinking": "Ok", "reward": 1.0}'}}]
         }
         judge = await self._functional_judge(with_x=False)
         with warnings.catch_warnings():
@@ -437,7 +437,7 @@ class ProgramAsJudgeInputsTest(testing.TestCase):
     async def test_one_input_program_gets_the_prediction(self, mock_completion):
         # A judge needing no ground truth declares only the prediction.
         mock_completion.return_value = {
-            "choices": [{"message": {"content": '{"critique": "Ok", "reward": 1.0}'}}]
+            "choices": [{"message": {"content": '{"thinking": "Ok", "reward": 1.0}'}}]
         }
         y_pred = Input(data_model=Answer)
         critique = await SelfCritique(
@@ -529,7 +529,7 @@ class ProgramAsJudgeInputsTest(testing.TestCase):
         self, mock_completion
     ):
         mock_completion.return_value = {
-            "choices": [{"message": {"content": '{"critique": "Ok", "reward": 1.0}'}}]
+            "choices": [{"message": {"content": '{"thinking": "Ok", "reward": 1.0}'}}]
         }
         program = LMAsJudgeProgram(language_model=LanguageModel(model="ollama/mistral"))
         await ProgramAsJudge(program=program)(

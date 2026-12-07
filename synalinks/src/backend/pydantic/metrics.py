@@ -330,6 +330,8 @@ _BUILTIN_SCORE_TYPES = {
     "Rating10": Rating10,
     "Rating20": Rating20,
 }
+# Case- and underscore-insensitive keys: "rating", "fine_score", "RATING_10".
+_BUILTIN_SCORE_TYPES_BY_KEY = {k.lower(): v for k, v in _BUILTIN_SCORE_TYPES.items()}
 
 
 def _is_score_type(obj):
@@ -355,7 +357,8 @@ def get_score_type(identifier):
     Args:
         identifier (type | str | dict | None): The score type class, its name
             (`"Score"`, `"FineScore"`, `"Rating"`, `"Rating10"`, `"Rating20"`,
-            or the registered name of a custom one), a custom scale as saved
+            case and underscores ignored, so `"fine_score"` or `"rating_10"`
+            work too, or the registered name of a custom one), a custom scale as saved
             by `serialize_score_type` (`{"name", "members"}`), or `None` for
             the default `Score`.
 
@@ -370,7 +373,7 @@ def get_score_type(identifier):
         base = int if all(isinstance(v, int) for v in members.values()) else float
         identifier = Enum(identifier.get("name", "ScoreType"), members, type=base)
     if isinstance(identifier, str):
-        score_type = _BUILTIN_SCORE_TYPES.get(identifier)
+        score_type = _BUILTIN_SCORE_TYPES_BY_KEY.get(identifier.lower().replace("_", ""))
         if score_type is None:
             score_type = get_registered_object(identifier)
         if score_type is None or not _is_score_type(score_type):
