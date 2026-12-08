@@ -2752,9 +2752,10 @@ class MountLeakTest(_SandboxTestCase):
 class HostWorkingDirectoryTest(_SandboxTestCase):
     """A sandbox run never moves the host process's working directory.
 
-    The snippet's own process confines itself and chdirs; the host that spawned
-    it must not follow, or any later relative write of the host (a tuner's
-    ``./untitled_project``) lands in ``/`` and fails for a non-root user.
+    Mirage serves the FUSE view from a thread of the host process, and libfuse
+    ``chdir("/")``s the whole process as the mount comes up; a later relative
+    write of the host (a tuner's ``./untitled_project``) would then land in ``/``
+    and fail for a non-root user.
     """
 
     async def test_a_run_leaves_the_host_working_directory_alone(self):
