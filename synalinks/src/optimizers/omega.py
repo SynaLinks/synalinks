@@ -527,7 +527,9 @@ class OMEGA(EvolutionaryOptimizer):
                     ),
                     name=f"mutation_module_{schema_id}_" + self.name,
                 )(inputs)
-                outputs = outputs.in_mask(mask=list(symbolic_variable.keys()))
+                outputs = outputs.in_mask(
+                    mask=list(symbolic_variable.keys()), recursive=False
+                )
                 program = Program(
                     inputs=inputs,
                     outputs=outputs,
@@ -561,7 +563,9 @@ class OMEGA(EvolutionaryOptimizer):
                     ),
                     name=f"crossover_module_{schema_id}_" + self.name,
                 )(inputs)
-                outputs = outputs.in_mask(mask=list(symbolic_variable.keys()))
+                outputs = outputs.in_mask(
+                    mask=list(symbolic_variable.keys()), recursive=False
+                )
                 program = Program(
                     inputs=inputs,
                     outputs=outputs,
