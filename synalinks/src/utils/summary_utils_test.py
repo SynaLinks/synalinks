@@ -321,6 +321,33 @@ class PrintSummarySequentialTest(testing.TestCase):
             module_range=("identity.*", "identity.*"),
         )
 
+    async def test_summary_is_handed_to_print_fn(self):
+        inputs = Input(data_model=Query)
+        outputs = await Identity()(inputs)
+        program = Program(
+            inputs=inputs,
+            outputs=outputs,
+            name="captured_program",
+            description="A captured summary",
+        )
+        captured = []
+        program.summary(print_fn=captured.append, show_trainable=True)
+        self.assertEqual(len(captured), 1)
+        self.assertIn("Program: captured_program", captured[0])
+        self.assertIn("description: 'A captured summary'", captured[0])
+        self.assertIn("identity", captured[0])
+
+    async def test_a_captured_summary_keeps_its_line_length(self):
+        program = Sequential(
+            modules=[Input(data_model=Query), Identity()],
+            name="wide",
+            description="w",
+        )
+        captured = []
+        program.summary(print_fn=captured.append, line_length=120)
+        table = [line for line in captured[0].splitlines() if line.startswith("┏")]
+        self.assertEqual(len(table[0]), 120)
+
     async def test_summary_without_print_fn(self):
         # Without an explicit print_fn the function uses rich's default
         # console; just confirm it doesn't crash.
