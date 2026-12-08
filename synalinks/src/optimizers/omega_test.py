@@ -3,6 +3,7 @@
 import json
 import os
 from types import SimpleNamespace
+from typing import List
 from typing import Literal
 from unittest.mock import AsyncMock
 from unittest.mock import patch
@@ -13,6 +14,8 @@ from synalinks.src import testing
 from synalinks.src.backend import DataModel
 from synalinks.src.backend import Field
 from synalinks.src.backend import JsonDataModel
+from synalinks.src.backend import Trainable
+from synalinks.src.backend import Variable
 from synalinks.src.modules import Input
 from synalinks.src.modules.core.generator import Generator
 from synalinks.src.modules.decision_models import DecisionModel
@@ -437,6 +440,38 @@ class OMEGATest(testing.TestCase):
         self.assertEqual(trainable_variable.get("prompt"), "c1")
         self.assertEqual(trainable_variable.get("history"), [{"prompt": "c1"}])
         self.assertEqual(optimizer.epochs, 1)
+
+
+class _Weight(DataModel):
+    path: str = Field(description="The weight path")
+    shape: List[int] = Field(description="The weight shape")
+    values: List[float] = Field(description="The weight values")
+
+
+class _Network(Trainable):
+    weights: List[_Weight] = Field(description="The weights of the network")
+
+
+class NestedVariableMaskTest(testing.TestCase):
+    async def test_programs_keep_the_nested_fields_of_the_variable(self):
+        """OMEGA masks the top-level fields of a variable, not the nested ones."""
+        variable = Variable(
+            initializer=_Network(
+                weights=[_Weight(path="dense/kernel", shape=[1], values=[0.5])]
+            ).get_json(),
+            data_model=_Network,
+        )
+        optimizer = OMEGA(language_model=LanguageModel(model="ollama/mistral"))
+
+        await optimizer.build([variable])
+
+        schema_id = id(variable.get_schema())
+        for programs in (optimizer.mutation_programs, optimizer.crossover_programs):
+            schema = programs[schema_id].outputs[0].get_schema()
+            self.assertEqual(
+                set(schema["$defs"]["_Weight"]["properties"]),
+                {"path", "shape", "values"},
+            )
 
 
 class SimilarityDistanceTest(testing.TestCase):
