@@ -406,8 +406,9 @@ def print_summary(
 
     # Create a rich console for printing. Capture for non-interactive logging.
     if print_fn:
+        # As wide as the table: with no terminal, rich would crop it to 80.
         console = rich.console.Console(
-            highlight=False, force_terminal=False, color_system=None
+            highlight=False, force_terminal=False, color_system=None, width=line_length
         )
         console.begin_capture()
     else:
@@ -417,6 +418,13 @@ def print_summary(
     console.print(f"Program: {rich.markup.escape(program.name)}")
     console.print(f"description: '{rich.markup.escape(program.description)}'")
     console.print(table)
+
+    # Hand the captured summary to print_fn: it was captured for it.
+    if print_fn:
+        if print_fn is io_utils.print_msg:
+            print_fn(console.end_capture(), line_break=False)
+        else:
+            print_fn(console.end_capture())
 
 
 def get_module_index_bound_by_module_name(modules, module_range=None):
