@@ -6,7 +6,10 @@ import asyncio
 
 from synalinks.src import backend
 from synalinks.src import modules
+from synalinks.src import programs
 from synalinks.src import testing
+from synalinks.src.saving import object_registration
+from synalinks.src.saving import serialization_lib
 
 
 class ModuleTest(testing.TestCase):
@@ -240,6 +243,58 @@ class ModuleTest(testing.TestCase):
         recorder = Recorder()
         await recorder({"q": modules.Input(data_model=Query)})
         self.assertEqual(recorder.keys, ("q",))
+
+    async def test_build_config_round_trips_the_input_schema(self):
+        """A program rebuilds a custom module with the schema it was built with."""
+
+        class Query(backend.DataModel):
+            query: str
+
+        @object_registration.register_synalinks_serializable()
+        class SchemaKeeper(modules.Module):
+            async def build(self, inputs):
+                self.schema = inputs.get_schema()
+
+            async def call(self, inputs):
+                return inputs
+
+            async def compute_output_spec(self, inputs):
+                return backend.SymbolicDataModel(data_model=inputs)
+
+        inputs = modules.Input(data_model=Query)
+        outputs = await SchemaKeeper(name="keeper")(inputs)
+        program = programs.Program(inputs=inputs, outputs=outputs)
+        keeper = program.get_module("keeper")
+
+        restored = programs.Program.from_config(program.get_config())
+        restored_keeper = restored.get_module("keeper")
+        self.assertTrue(restored_keeper.built)
+        self.assertEqual(restored_keeper.schema, keeper.schema)
+
+    async def test_build_config_round_trips_every_build_argument(self):
+        """A module built with several arguments is rebuilt with all their schemas."""
+
+        class Query(backend.DataModel):
+            query: str
+
+        class Answer(backend.DataModel):
+            answer: str
+
+        @object_registration.register_synalinks_serializable()
+        class Pair(modules.Module):
+            async def build(self, first, second):
+                self.schemas = (first.get_schema(), second.get_schema())
+
+        pair = Pair()
+        await pair.build(
+            backend.SymbolicDataModel(data_model=Query),
+            backend.SymbolicDataModel(data_model=Answer),
+        )
+
+        config = serialization_lib.serialize_synalinks_object(pair)
+        restored = serialization_lib.deserialize_synalinks_object(config)
+        self.assertTrue(restored.built)
+        self.assertEqual(restored.schemas, pair.schemas)
 
     async def _hook_parents(self, gather):
         # A parent awaiting two children, one after the other or concurrently:
