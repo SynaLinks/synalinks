@@ -2747,3 +2747,20 @@ class MountLeakTest(_SandboxTestCase):
         mountpoint = ws.synalinks_mountpoint
         self.assertFalse(os.path.ismount(mountpoint))
         self.assertFalse(os.path.exists(mountpoint))
+
+
+class HostWorkingDirectoryTest(_SandboxTestCase):
+    """A sandbox run never moves the host process's working directory.
+
+    The snippet's own process confines itself and chdirs; the host that spawned
+    it must not follow, or any later relative write of the host (a tuner's
+    ``./untitled_project``) lands in ``/`` and fails for a non-root user.
+    """
+
+    async def test_a_run_leaves_the_host_working_directory_alone(self):
+        before = os.getcwd()
+        self.addCleanup(os.chdir, before)  # a failure here must not leak into others
+        sandbox = MirageSandbox(timeout=_TIMEOUT)
+        await sandbox.run_code("1 + 1")
+        await sandbox.aclose()
+        self.assertEqual(os.getcwd(), before)

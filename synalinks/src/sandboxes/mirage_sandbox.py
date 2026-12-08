@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import contextlib
 import contextvars
 import dataclasses
 import glob
@@ -469,6 +470,21 @@ def adopt_runtimes(ws, runtimes=DEFAULT_RUNTIMES) -> None:
         )
 
 
+@contextlib.contextmanager
+def keep_cwd():
+    """Keep the process's working directory across a block that may move it.
+
+    Held as a descriptor rather than a path, so a directory since deleted (a
+    test's temp dir) is still returned to instead of failing the block.
+    """
+    fd = os.open(".", os.O_RDONLY)
+    try:
+        yield
+    finally:
+        os.fchdir(fd)
+        os.close(fd)
+
+
 def ensure_fuse_mounted(ws) -> bool:
     """Mount ``ws``'s virtual filesystem via FUSE if not already; return success.
 
@@ -489,7 +505,11 @@ def ensure_fuse_mounted(ws) -> bool:
     mountpoint = tempfile.mkdtemp(prefix="mirage-")
     ws.synalinks_mountpoint = mountpoint
     try:
-        add_mount(DEFAULT_MOUNT, mountpoint=mountpoint)
+        # Mirage serves the mount from a thread of this process, and libfuse
+        # `chdir("/")`s the whole process as it comes up (`fuse_daemonize`),
+        # before it answers the readiness check `add_mount` waits on.
+        with keep_cwd():
+            add_mount(DEFAULT_MOUNT, mountpoint=mountpoint)
     except Exception:  # noqa: BLE001 - FUSE unavailable / layout changed
         # Removing the directory now also stops a mount still in flight from
         # landing later with no owner.
