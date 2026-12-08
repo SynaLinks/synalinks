@@ -2747,3 +2747,21 @@ class MountLeakTest(_SandboxTestCase):
         mountpoint = ws.synalinks_mountpoint
         self.assertFalse(os.path.ismount(mountpoint))
         self.assertFalse(os.path.exists(mountpoint))
+
+
+class HostWorkingDirectoryTest(_SandboxTestCase):
+    """A sandbox run never moves the host process's working directory.
+
+    Mirage serves the FUSE view from a thread of the host process, and libfuse
+    ``chdir("/")``s the whole process as the mount comes up; a later relative
+    write of the host (a tuner's ``./untitled_project``) would then land in ``/``
+    and fail for a non-root user.
+    """
+
+    async def test_a_run_leaves_the_host_working_directory_alone(self):
+        before = os.getcwd()
+        self.addCleanup(os.chdir, before)  # a failure here must not leak into others
+        sandbox = MirageSandbox(timeout=_TIMEOUT)
+        await sandbox.run_code("1 + 1")
+        await sandbox.aclose()
+        self.assertEqual(os.getcwd(), before)
