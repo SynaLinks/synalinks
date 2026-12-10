@@ -188,6 +188,9 @@ nav:
         - Synalinks API/Modules API/Test Time Compute Modules/index.md
         - Synalinks API/Modules API/Test Time Compute Modules/ChainOfThought module.md
         - Synalinks API/Modules API/Test Time Compute Modules/SelfCritique module.md
+      - Neural Networks Modules:
+        - Synalinks API/Modules API/Neural Networks Modules/index.md
+        - Synalinks API/Modules API/Neural Networks Modules/NeuralNetwork module.md
       - Synthesis Modules:
         - Synalinks API/Modules API/Synthesis Modules/index.md
         - Synalinks API/Modules API/Synthesis Modules/PythonSynthesis module.md
@@ -243,6 +246,7 @@ nav:
       - Synalinks API/Optimizers API/Base Optimizer class.md
       - Synalinks API/Optimizers API/RandomFewShot.md
       - Synalinks API/Optimizers API/OMEGA.md
+      - Synalinks API/Optimizers API/RLMOptimizer.md
     - Metrics:
       - Synalinks API/Metrics/index.md
       - Synalinks API/Metrics/Base Metric class.md

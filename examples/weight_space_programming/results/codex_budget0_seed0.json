@@ -1,0 +1,29 @@
+{
+ "model": "codex/default",
+ "budget": 0,
+ "seed": 0,
+ "session": {
+  "step": 0,
+  "variable": "neural_network_2/state_neural_network_2",
+  "accepted": false,
+  "evaluations_used": 0,
+  "sha256": "a564ef9158704a6b346f1c2d80c234ffb6618fdf76780a284b0a74987ae41498",
+  "reason": "invalid: rc/activations/__init__.py\", line 1, in <module>\n    from keras.src.activations.activations import celu\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/activations/activations.py\", line 1, in <module>\n    from keras.src import backend\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/__init__.py\", line 1, in <module>\n    from keras.src.backend.config import backend\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/config.py\", line 645, in <module>\n    set_nnx_enabled(_NNX_ENABLED)\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/config.py\", line 432, in set_nnx_enabled\n    from keras.src.backend.common import global_state\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/common/__init__.py\", line 1, in <module>\n    from keras.src.backend.common import backend_utils\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/common/backend_utils.py\", line 7, in <module>\n    from keras.src import tree\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/tree/__init__.py\", line 1, in <module>\n    from keras.src.tree.tree_api import assert_same_paths\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/tree/tree_api.py\", line 13, in <module>\n    from keras.src.tree import optree_impl as tree_impl\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/tree/optree_impl.py\", line 13, in <module>\n    from tensorflow.python.trackable.data_structures import ListWrapper\nModuleNotFoundError: No module named 'tensorflow'\nRuntime Error: No module named 'tensorflow'\n"
+ },
+ "A before": {
+  "band": 0.46,
+  "kept": 1.0
+ },
+ "A after fit": {
+  "band": 0.46,
+  "kept": 1.0
+ },
+ "B replay": {
+  "error": "rc/activations/__init__.py\", line 1, in <module>\n    from keras.src.activations.activations import celu\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/activations/activations.py\", line 1, in <module>\n    from keras.src import backend\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/__init__.py\", line 1, in <module>\n    from keras.src.backend.config import backend\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/config.py\", line 645, in <module>\n    set_nnx_enabled(_NNX_ENABLED)\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/config.py\", line 432, in set_nnx_enabled\n    from keras.src.backend.common import global_state\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/common/__init__.py\", line 1, in <module>\n    from keras.src.backend.common import backend_utils\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/backend/common/backend_utils.py\", line 7, in <module>\n    from keras.src import tree\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/tree/__init__.py\", line 1, in <module>\n    from keras.src.tree.tree_api import assert_same_paths\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/tree/tree_api.py\", line 13, in <module>\n    from keras.src.tree import optree_impl as tree_impl\n  File \"<scratchpad>/venv/lib/python3.14/site-packages/keras/src/tree/optree_impl.py\", line 13, in <module>\n    from tensorflow.python.trackable.data_structures import ListWrapper\nModuleNotFoundError: No module named 'tensorflow'\nRuntime Error: No module named 'tensorflow'\n"
+ },
+ "B before": {
+  "band": 0.464,
+  "kept": 1.0
+ },
+ "patch": "def patch(network: dict) -> dict:\n    import keras\n    import numpy as np\n\n    baseline = keras.saving.deserialize_keras_object(network[\"architecture\"], safe_mode=True)\n    for weight in baseline.weights:\n        weight.assign(np.asarray(network[\"weights\"][weight.path]))\n\n    xy = keras.Input(shape=baseline.input_shape[1:], name=\"point\")\n    old = baseline(xy)\n    features = keras.layers.Concatenate(name=\"point_and_logits\")([xy, old])\n    gate = keras.layers.Dense(1, activation=\"relu\", name=\"upper_region_gate\",\n                              kernel_initializer=\"zeros\", bias_initializer=\"zeros\")\n    adjust = keras.layers.Dense(2, use_bias=False, name=\"side_adjustment\",\n                                kernel_initializer=\"zeros\")\n    correction = adjust(gate(features))\n    logits = keras.layers.Add(name=\"corrected_logits\")([old, correction])\n    model = keras.Model(xy, logits, name=\"patched_point_classifier\")\n\n    # The observed exceptions are right labels in the upper part of the plane.\n    # Implement max(old right-minus-left margin, y - 1) as a residual.\n    gate.set_weights([np.array([[0.0], [1.0], [1.0], [-1.0]], dtype=np.float32),\n                      np.array([-1.0], dtype=np.float32)])\n    adjust.set_weights([np.array([[0.0, 1.0]], dtype=np.float32)])\n    return {\"architecture\": keras.saving.serialize_keras_object(model),\n            \"weights\": {w.path: w.numpy().tolist() for w in model.weights},\n            \"description\": network[\"description\"]}\n"
+}

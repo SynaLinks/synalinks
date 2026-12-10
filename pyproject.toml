@@ -83,6 +83,11 @@ relate = [
     "relate-db>=1.0.2",
     "networkx>=3.0",
 ]
+# NeuralNetwork and RLMOptimizer: Keras for inference. Its NumPy backend imports jax.
+neural = [
+    "keras>=3.8",
+    "jax",
+]
 
 [build-system]
 requires = ["setuptools>=61"]
@@ -191,4 +196,7 @@ dev = [
     # The optional Relate graph store, so its adapter tests always run.
     "relate-db>=1.0.2",
     "networkx>=3.0",
+    # The optional `neural` extra, so the NeuralNetwork and RLMOptimizer tests run.
+    "keras>=3.8",
+    "jax",
 ]

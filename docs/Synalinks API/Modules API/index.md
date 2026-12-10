@@ -137,6 +137,10 @@ if __name__ == "__main__":
 
 ---
 
+### Neural Networks Modules
+
+- [NeuralNetwork module](Neural Networks Modules/NeuralNetwork module.md)
+
 ### Synthesis Modules
 
 - [PythonSynthesis module](Synthesis Modules/PythonSynthesis module.md)

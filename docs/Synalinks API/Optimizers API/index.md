@@ -22,3 +22,4 @@ to maximize the reward.
 - [Base Optimizer class](Base Optimizer class.md)
 - [RandomFewShot optimizer](RandomFewShot.md)
 - [OMEGA optimizer](OMEGA.md)
+- [RLMOptimizer](RLMOptimizer.md)
