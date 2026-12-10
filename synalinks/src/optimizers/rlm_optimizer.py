@@ -51,9 +51,11 @@ def get_default_instructions():
         serialized by `keras.saving.serialize_keras_object`), `weights` (variable path ->
         nested lists) and `description`. `inputs["bad_predictions"]` and
         `inputs["good_predictions"]` hold the program's worst and best predictions on
-        the training batch, with their rewards. numpy and Keras (inference only) are
-        importable: rebuild the model with `keras.saving.deserialize_keras_object` to run
-        it and probe its activations.
+        the training batch, with their rewards. NumPy is available for inspecting tensors.
+        To use Keras, set `os.environ["KERAS_BACKEND"] = "numpy"` before importing it.
+        Include this setup inside `patch` if it imports Keras, because each replay starts
+        in a fresh sandbox. Rebuild with `keras.saving.deserialize_keras_object` to run
+        the model and probe its activations.
 
         Your deliverable is a program: the source of a self-contained
         `def patch(network) -> network` that edits the network it receives and returns

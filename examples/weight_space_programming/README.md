@@ -51,8 +51,10 @@ Before any edit, band is 0.460 on A and 0.464 on B, with kept 1.000.
 All three sessions with evaluations were accepted, and their transfer checks passed. Every
 patch adds one hidden unit that fires only when y > 1, so no other label can change and the
 patch replays on B unchanged. Seed 2 chose a gain too weak to win just above y = 1. The
-budget-0 session submitted blind a patch that imports Keras, which the sandbox lacks; the
-validity gate rejected it and left A untouched.
+budget-0 patch imported Keras without selecting a backend. Keras attempted to load
+TensorFlow, which was unavailable in the replay sandbox. The validity gate rejected the
+patch before scoring and left A untouched. A patch that imports Keras should set
+`os.environ["KERAS_BACKEND"] = "numpy"` before its first Keras import.
 
 **Baselines** (`baselines.py`, no LM, same seeds and data). Each weight change is carried to
 B by adding it to B's weights:
