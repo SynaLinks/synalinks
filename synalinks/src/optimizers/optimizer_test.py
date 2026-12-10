@@ -70,6 +70,16 @@ class OptimizerHistoryTest(testing.TestCase):
         # Last entry already matches the new best → no duplicate appended.
         self.assertEqual(var.get("history"), [{"prompt": "same"}])
 
+    async def test_on_epoch_end_without_candidates_keeps_the_variable(self):
+        optimizer = Optimizer(population_size=5)
+        var = _trainable(history=[{"prompt": "old"}], prompt="old")
+
+        await optimizer.on_epoch_end(0, [var])
+
+        self.assertEqual(var.get("prompt"), "old")
+        self.assertEqual(var.get("best_candidates"), [])
+        self.assertEqual(var.get("history"), [{"prompt": "old"}])
+
     async def test_on_epoch_end_grows_history_across_epochs(self):
         optimizer = Optimizer(population_size=5)
         var = _trainable()

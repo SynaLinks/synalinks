@@ -451,6 +451,8 @@ class Optimizer(SynalinksSaveable):
             candidates = trainable_variable.get("candidates")
             best_candidates = trainable_variable.get("best_candidates")
             all_candidates = candidates + best_candidates
+            if not all_candidates:
+                continue  # Every step failed: the variable keeps its state.
             sorted_candidates = sorted(
                 all_candidates,
                 key=self.candidate_score,
