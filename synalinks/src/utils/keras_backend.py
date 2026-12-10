@@ -37,6 +37,7 @@ Caveats (read before adopting):
   paths could require an update here.
 """
 
+import os
 import sys
 import types
 import warnings
@@ -219,3 +220,27 @@ def disable_keras_backend() -> None:
         return
     for name, module in _build_keras_stubs().items():
         sys.modules[name] = module
+
+
+def import_keras():
+    """Import the real Keras, on the NumPy backend unless a backend is already chosen.
+
+    `KERAS_BACKEND` is read once, at Keras' first import: when Keras is already
+    loaded, its backend is kept (inference works on any of them). Keras' NumPy
+    backend itself imports `jax`.
+    """
+    stub = sys.modules.get("keras")
+    if stub is not None and getattr(stub, "__file__", None) is None:
+        raise RuntimeError(
+            "`keras` is stubbed by `disable_keras_backend()`. Import the real Keras "
+            "before calling it to use `NeuralNetwork`."
+        )
+    os.environ.setdefault("KERAS_BACKEND", "numpy")
+    try:
+        import keras
+    except ModuleNotFoundError as e:
+        raise ImportError(
+            f"`NeuralNetwork` requires Keras and jax (no `{e.name}` module): "
+            "`pip install synalinks[neural]`."
+        ) from e
+    return keras

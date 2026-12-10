@@ -121,6 +121,7 @@ from synalinks.api import MLflowDataset
 from synalinks.api import Module
 from synalinks.api import MultiDecision
 from synalinks.api import MultiServerMCPClient
+from synalinks.api import NeuralNetwork
 from synalinks.api import NonAdvice
 from synalinks.api import Not
 from synalinks.api import NotFoundException
@@ -161,6 +162,7 @@ from synalinks.api import Result
 from synalinks.api import RetrieveKnowledge
 from synalinks.api import Reward
 from synalinks.api import RLMAsJudge
+from synalinks.api import RLMOptimizer
 from synalinks.api import RoleAdherence
 from synalinks.api import RoleViolation
 from synalinks.api import RRFReranker
