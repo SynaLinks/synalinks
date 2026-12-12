@@ -610,7 +610,9 @@ so they match the field names used by the adapter's lookups:
 import pyarrow as pa
 import pyarrow.csv as csv
 import pyarrow.parquet as parquet
+import synalinks
 
+kb = synalinks.KnowledgeBase(uri="lancedb://./branch-stock.lance")
 rows = csv.read_csv(
     "csv-workbook-identifier-handoff.csv",
     convert_options=csv.ConvertOptions(column_types={"ExternalID": pa.string()}),
