@@ -13,6 +13,7 @@ from synalinks.src.modules.core.input_module import Input
 from synalinks.src.modules.language_models import LanguageModel
 from synalinks.src.modules.neural_networks.neural_network import NeuralNetwork
 from synalinks.src.optimizers.rlm_optimizer import RLMOptimizer
+from synalinks.src.optimizers.rlm_optimizer import _same
 from synalinks.src.programs import Program
 from synalinks.src.rewards.exact_match import ExactMatch
 from synalinks.src.utils.keras_backend import import_keras
@@ -150,6 +151,12 @@ class RLMOptimizerTest(testing.TestCase):
             await RLMOptimizer(
                 language_model=LanguageModel(model="ollama/mistral")
             ).build([])
+
+    def test_round_off_is_relative_to_the_largest_output(self):
+        # large logits carry float32 round-off well above 1e-6 on the small ones
+        self.assertTrue(_same({"a": 71.0, "b": 1e-5}, {"a": 71.00003, "b": -2e-5}))
+        self.assertFalse(_same({"a": 71.0, "b": 0.0}, {"a": 71.0, "b": 0.1}))
+        self.assertFalse(_same({"a": 1e-3}, {"a": 2e-3}))
 
     def test_config_round_trip(self):
         optimizer = RLMOptimizer(

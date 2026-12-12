@@ -80,14 +80,28 @@ def _as_json(value):
     return value.get_json() if hasattr(value, "get_json") else value
 
 
-def _same(a, b):
-    """Equal predictions, with a float tolerance for reparametrization round-off."""
+def _floats(value):
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, list):
+        return [f for v in value for f in _floats(v)]
+    return [abs(value)] if isinstance(value, float) else []
+
+
+def _same(a, b, tolerance=None):
+    """Equal predictions, up to reparametrization round-off.
+
+    Float32 round-off grows with the largest output of the network, not with each
+    output, so floats may differ by 1e-4 of the largest float in the prediction.
+    """
+    if tolerance is None:
+        tolerance = 1e-4 * max(_floats(a) + _floats(b) + [0.01])
     if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+        return a.keys() == b.keys() and all(_same(a[k], b[k], tolerance) for k in a)
     if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(_same(u, v) for u, v in zip(a, b))
+        return len(a) == len(b) and all(_same(u, v, tolerance) for u, v in zip(a, b))
     if isinstance(a, float) or isinstance(b, float):
-        return math.isclose(a, b, rel_tol=1e-5, abs_tol=1e-6)
+        return abs(a - b) <= tolerance
     return a == b
 
 
