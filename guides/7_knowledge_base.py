@@ -579,15 +579,14 @@ knows about.
 
 #### Format-specific notes
 
-**CSV.** Types are inferred by DuckDB's CSV reader, same behaviour
-as the Parquet / JSON paths. A column of digits comes out as
-`BIGINT`, a column of decimals as `DOUBLE`, a column of text as
-`VARCHAR`. The auto-detector is conservative about strings that
-look numeric: zero-padded IDs like `"00123"` stay text, so id columns
-formatted with leading zeros survive intact. If you need a different
-type than what was inferred, run `ALTER TABLE … ALTER COLUMN col
-TYPE …` after the load. Pass `delimiter`, `encoding`, and `header`
-to customize.
+**CSV.** The readers infer types from the file. DuckDB's reader
+preserves zero-padded IDs such as `"00123"` as text. The LanceDB
+adapter uses PyArrow's CSV reader, which can infer an integer for
+the same column. Check the inferred type before relying on the
+first column as a key. Changing a type after import cannot restore
+lost digits, and DuckDB does not let you alter a primary key's
+column type in place. DuckDB's CSV reader also accepts `delimiter`,
+`encoding`, and `header` options.
 
 ```python
 docs = await kb.from_csv(
@@ -597,6 +596,29 @@ docs = await kb.from_csv(
     encoding="utf-8",
     header=True,
 )
+```
+
+For example, download [this five-row identifier CSV](https://spreadsheettoapp.ai/examples/csv-workbook-identifier-handoff.csv)
+as `csv-workbook-identifier-handoff.csv`. DuckDB keeps all five
+keys distinct. PyArrow's default CSV inference reads `001` and
+`1` as the same key and does the same for `010` and `10`. For
+a new LanceDB table with these text identifiers, type the column
+before writing Parquet. Rename the source headers to snake case
+so they match the field names used by the adapter's lookups:
+
+```python
+import pyarrow as pa
+import pyarrow.csv as csv
+import pyarrow.parquet as parquet
+
+rows = csv.read_csv(
+    "csv-workbook-identifier-handoff.csv",
+    convert_options=csv.ConvertOptions(column_types={"ExternalID": pa.string()}),
+)
+rows = rows.rename_columns(["external_id", "label", "quantity"])
+parquet.write_table(rows, "branch_stock.parquet")
+branches = await kb.from_parquet("branch_stock.parquet", table_name="BranchStock")
+north = await kb.get("001", table_name=branches.get_schema()["title"])
 ```
 
 **Parquet.** The schema is explicit in the file footer, so there's no
