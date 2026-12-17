@@ -229,7 +229,29 @@ class EvolutionaryOptimizer(Optimizer):
                     if seed_candidates:
                         selected_candidate = python_rng.choice(seed_candidates)
 
-                if strategy == "mutation":
+                other_candidate = None
+                if strategy == "crossover":
+                    other_candidate = await self.select_candidate_to_merge(
+                        step,
+                        trainable_variable,
+                        selected_candidate,
+                    )
+
+                # Without a distinct candidate to merge with, crossover falls
+                # back to mutation.
+                if other_candidate is not None:
+                    new_candidate = await self.merge_candidate(
+                        step,
+                        trainable_variable,
+                        selected_candidate,
+                        other_candidate,
+                        x=x,
+                        y=y,
+                        y_pred=y_pred,
+                        **self._operator_kwargs(self.merge_candidate, rewards),
+                        training=training,
+                    )
+                else:
                     new_candidate = await self.mutate_candidate(
                         step,
                         trainable_variable,
@@ -240,36 +262,6 @@ class EvolutionaryOptimizer(Optimizer):
                         **self._operator_kwargs(self.mutate_candidate, rewards),
                         training=training,
                     )
-                elif strategy == "crossover":
-                    if len(best_candidates) >= 2:
-                        # Select another candidate for crossover
-                        other_candidate = await self.select_candidate_to_merge(
-                            step,
-                            trainable_variable,
-                        )
-                        new_candidate = await self.merge_candidate(
-                            step,
-                            trainable_variable,
-                            selected_candidate,
-                            other_candidate,
-                            x=x,
-                            y=y,
-                            y_pred=y_pred,
-                            **self._operator_kwargs(self.merge_candidate, rewards),
-                            training=training,
-                        )
-                    else:
-                        # Fallback to mutation if not enough candidates to merge
-                        new_candidate = await self.mutate_candidate(
-                            step,
-                            trainable_variable,
-                            selected_candidate,
-                            x=x,
-                            y=y,
-                            y_pred=y_pred,
-                            **self._operator_kwargs(self.mutate_candidate, rewards),
-                            training=training,
-                        )
 
                 await self.assign_candidate(
                     trainable_variable,

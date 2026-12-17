@@ -342,11 +342,26 @@ class Optimizer(SynalinksSaveable):
         self,
         step,
         trainable_variable,
+        current_candidate,
     ):
-        best_candidates = trainable_variable.get("best_candidates")
-        if len(best_candidates) > 0:
-            selected_candidate = python_rng.choice(best_candidates)
-            return selected_candidate
+        """Select the candidate to merge with `current_candidate`.
+
+        Args:
+            step (int): The training step.
+            trainable_variable (Variable): The variable being optimized.
+            current_candidate (dict): The candidate already selected for the
+                merge, excluded so a candidate is never merged with itself.
+
+        Returns:
+            (dict): Another best candidate, or None if there is none.
+        """
+        other_candidates = [
+            candidate
+            for candidate in trainable_variable.get("best_candidates")
+            if candidate != current_candidate
+        ]
+        if other_candidates:
+            return python_rng.choice(other_candidates)
         return None
 
     async def on_train_begin(
