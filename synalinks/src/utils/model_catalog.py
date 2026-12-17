@@ -22,6 +22,10 @@ LIST_TIMEOUT = 10.0
 # answer decisions (e.g. `gpt-6-luna`).
 DECISIONS_ENDPOINT = "/v1/decisions"
 
+# The litellm modes of the decision models: litellm renamed `evaluation` to
+# `decisions`, and its model table is fetched live, so either can be found.
+DECISION_MODES = ("evaluation", "decisions")
+
 
 def env_var(name, required=True, secret=True):
     """Describe an environment variable a provider reads.

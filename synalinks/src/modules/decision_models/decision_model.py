@@ -1215,7 +1215,7 @@ class DecisionModel(Module):
         if provider == "openrouter":
             # OpenRouter names a model by its vendor, as litellm's table does.
             keep = model_catalog.catalog_models(
-                None, ("evaluation",), model_catalog.DECISIONS_ENDPOINT
+                None, model_catalog.DECISION_MODES, model_catalog.DECISIONS_ENDPOINT
             )
             return await model_catalog.server_models(
                 provider, info, api_base, keep=set(keep)
@@ -1225,7 +1225,7 @@ class DecisionModel(Module):
                 provider, info, api_base, ollama_capability="decision"
             )
         catalog = model_catalog.catalog_models(
-            provider, ("evaluation",), model_catalog.DECISIONS_ENDPOINT
+            provider, model_catalog.DECISION_MODES, model_catalog.DECISIONS_ENDPOINT
         )
         return await model_catalog.account_models(provider, catalog, api_base)
 
