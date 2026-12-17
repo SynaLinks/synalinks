@@ -19,6 +19,7 @@ from synalinks.src.metrics import Metric
 from synalinks.src.modules import Module
 from synalinks.src.rewards.reward import reduce_rewards
 from synalinks.src.saving.synalinks_saveable import SynalinksSaveable
+from synalinks.src.utils import python_utils
 from synalinks.src.utils import tracking
 from synalinks.src.utils.naming import auto_name
 
@@ -108,6 +109,9 @@ class Optimizer(SynalinksSaveable):
         self.description = description
 
         self.built = False
+        # The variables' contents each validation pass of the step measured,
+        # with its logs (`measure`): what `validation_logs` reuses.
+        self.validations = []
         self._program = None
 
         self._initialize_tracker()
@@ -628,6 +632,7 @@ class Optimizer(SynalinksSaveable):
         reduction = "mean" if reduction == "sum" else reduction
         val_weight = len(val_x) if val_x is not None else 1
         mask = list(Trainable.keys()) + CANDIDATE_METADATA_KEYS
+        self.validations = []
 
         # Score the parent (the candidate `on_batch_begin` put in the variables)
         # on the validation minibatch, so its running mean keeps accumulating
@@ -659,6 +664,9 @@ class Optimizer(SynalinksSaveable):
             for candidate in known_parents:
                 if candidate is not None:
                     self.fold_reward(candidate, scalar_reward, weight=val_weight)
+            self.validations.append(
+                (parents, await self.measure(val_x, val_y, val_y_pred, rewards))
+            )
 
         await self.propose_new_candidates(
             step,
@@ -689,6 +697,9 @@ class Optimizer(SynalinksSaveable):
                 y_pred=val_y_pred,
             )
             scalar_reward = reduce_rewards(rewards, reduction)
+            self.validations.append(
+                (children, await self.measure(val_x, val_y, val_y_pred, rewards))
+            )
             for trainable_variable in trainable_variables:
                 await self.maybe_add_candidate(
                     step,
@@ -706,6 +717,84 @@ class Optimizer(SynalinksSaveable):
         await self.reward_tracker.update_state(rewards)
         metrics = await self.program.compute_metrics(val_x, val_y, val_y_pred)
         return metrics
+
+    async def measure(self, x, y, y_pred, rewards=None):
+        """The validation logs of the predictions `y_pred` of `x`:
+        `val_reward` and a `val_` log per compiled metric, as the epoch's
+        validation names them. They are measured by themselves: the
+        program's metrics are left as they were. Without `rewards`, the
+        predictions are judged.
+
+        Returns:
+            (dict): The validation logs.
+        """
+        metrics = []
+        for metric in self.program.metrics:
+            metrics.extend(getattr(metric, "metrics", None) or [metric])
+        saved = {
+            id(m): (
+                [copy.deepcopy(v.get_json()) for v in m.variables],
+                {k: copy.copy(v) for k, v in vars(m).items() if "baseline" in k},
+            )
+            for m in metrics
+        }
+        logs = {}
+        try:
+            if rewards is None:
+                rewards = await self.program.compute_reward(x=x, y=y, y_pred=y_pred)
+            compiled = self.program._compile_metrics
+            if compiled is not None:
+                compiled.reset_state()
+                await compiled.update_state_batch(
+                    y, y_pred, None if x is None else list(x)
+                )
+                for name, result in compiled.result().items():
+                    logs.update(result if isinstance(result, dict) else {name: result})
+        finally:
+            for metric in self.program.metrics:
+                for m in getattr(metric, "metrics", None) or [metric]:
+                    if id(m) not in saved:
+                        m.reset_state()  # Built during this measure.
+                        continue
+                    states, baselines = saved[id(m)]
+                    for variable, state in zip(m.variables, states):
+                        variable.assign(state)
+                    for name, value in baselines.items():
+                        setattr(m, name, value)
+        compile_reward = getattr(self.program, "_compile_reward", None)
+        reduction = compile_reward.reduction if compile_reward is not None else "mean"
+        return python_utils.pythonify_logs(
+            {
+                "val_reward": reduce_rewards(rewards, reduction),
+                **{f"val_{name}": value for name, value in logs.items()},
+            }
+        )
+
+    async def validation_logs(self, trainable_variables, val_x=None, val_y=None):
+        """The validation logs (`measure`) of the program as `on_batch_end`
+        left it: those of the step's validation pass that measured these
+        contents, else of a new pass on `val_x`.
+
+        Args:
+            trainable_variables (list): The variables the step optimized.
+            val_x (np.ndarray): The validation inputs the step scored on.
+            val_y (np.ndarray): Their targets.
+
+        Returns:
+            (dict): The validation logs, empty without validation data.
+        """
+        if val_x is None:
+            return {}
+        mask = list(Trainable.keys()) + CANDIDATE_METADATA_KEYS
+        contents = [
+            out_mask_json(trainable_variable.get_json(), mask=mask)
+            for trainable_variable in trainable_variables
+        ]
+        for measured, logs in self.validations:
+            if measured == contents:
+                return logs
+        val_y_pred = await self.program.predict_on_batch(x=val_x, training=False)
+        return await self.measure(val_x, val_y, val_y_pred)
 
     def observe_training_batch(self, x=None, y=None, y_pred=None, rewards=None):
         """Hook called with every judged training batch and its per-sample
