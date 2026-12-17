@@ -419,6 +419,32 @@ class TestTrainer(testing.TestCase):
             self.assertEqual(epochs[0] == epochs[1], not shuffle)
 
     @patch("litellm.acompletion")
+    async def test_fit_scores_on_the_whole_validation_by_default(self, mock_completion):
+        mock_answer = AnswerWithRationale(rationale="r", answer="Paris")
+        mock_completion.return_value = {
+            "choices": [{"message": {"content": json.dumps(mock_answer.get_json())}}]
+        }
+        (x, y), (x_val, y_val) = load_test_data()
+        for kwargs, expected in (({}, len(x_val)), ({"minibatch_size": 4}, 4)):
+            program = await program_test()
+            program.compile(
+                optimizer=optimizers.random_few_shot.RandomFewShot(),
+                reward=rewards.ExactMatch(in_mask=["answer"]),
+            )
+            seen = []
+            train_on_batch = program.train_on_batch
+
+            async def record(step, x, y=None, val_x=None, **kw):
+                seen.append(len(val_x))
+                return await train_on_batch(step, x, y, val_x=val_x, **kw)
+
+            program.train_on_batch = record
+            await program.fit(
+                x=x, y=y, batch_size=len(x), validation_data=(x_val, y_val), **kwargs
+            )
+            self.assertEqual(seen, [expected])
+
+    @patch("litellm.acompletion")
     async def test_each_step_logs_the_validation_of_the_program_it_leaves(
         self, mock_completion
     ):

@@ -455,7 +455,7 @@ class Trainer:
         x=None,
         y=None,
         batch_size=1,
-        minibatch_size=4,
+        minibatch_size=None,
         epochs=1,
         verbose="auto",
         callbacks=None,
@@ -490,8 +490,8 @@ class Trainer:
                 Number of validation samples drawn per training step to score
                 the candidates. The draw is stratified by target value when
                 targets repeat (see `stratified_minibatch_indices`), random
-                otherwise. If unspecified, `minibatch_size` will default to 4.
-                If `None`, the whole validation set will be used.
+                otherwise. If `None`, the whole validation set will be used.
+                Defaults to `None`.
             epochs (int): Integer. Number of epochs to train the program.
                 An epoch is an iteration over the entire `x` and `y`
                 data provided (unless the `steps_per_epoch` flag is set to
