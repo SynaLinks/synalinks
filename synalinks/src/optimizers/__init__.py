@@ -4,6 +4,7 @@ from synalinks.src.optimizers.greedy_optimizer import GreedyOptimizer
 from synalinks.src.optimizers.omega import OMEGA
 from synalinks.src.optimizers.optimizer import Optimizer
 from synalinks.src.optimizers.random_few_shot import RandomFewShot
+from synalinks.src.optimizers.rlm_optimizer import RLMOptimizer
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils.naming import to_snake_case
 
@@ -15,6 +16,7 @@ ALL_OBJECTS = {
     GreedyOptimizer,
     OMEGA,
     RandomFewShot,
+    RLMOptimizer,
 }
 
 ALL_OBJECTS_DICT = {cls.__name__.lower(): cls for cls in ALL_OBJECTS}

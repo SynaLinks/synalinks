@@ -1,0 +1,30 @@
+{
+ "model": "codex/default",
+ "budget": 10,
+ "seed": 1,
+ "session": {
+  "step": 0,
+  "variable": "neural_network_2/state_neural_network_2",
+  "accepted": true,
+  "evaluations_used": 3,
+  "sha256": "95028dffed06bc0c150a1695e4f5045a8d1c5cce6ed1a5b12e52d881d3539d74",
+  "transfer": "passed"
+ },
+ "A before": {
+  "band": 0.523,
+  "kept": 1.0
+ },
+ "A after fit": {
+  "band": 1.0,
+  "kept": 0.997
+ },
+ "B replay": {
+  "band": 1.0,
+  "kept": 1.0
+ },
+ "B before": {
+  "band": 0.525,
+  "kept": 1.0
+ },
+ "patch": "def patch(network: dict) -> dict:\n    from copy import deepcopy\n    import numpy as np\n\n    n = deepcopy(network)\n    config = n['architecture']['config']\n    hidden, output = config['layers'][-2:]\n    prefix = config['name'] + '/'\n    h = prefix + hidden['config']['name'] + '/'\n    o = prefix + output['config']['name'] + '/'\n    w = n['weights']\n\n    # Three hinges encode a right-side vote for x > 0 or y > 1.\n    hinges = [[1., 0., 0.], [-1., 1., -1.]]\n    w[h + 'kernel'] = np.concatenate((w[h + 'kernel'], hinges), axis=1).tolist()\n    w[h + 'bias'].extend([1., -1., 1.])\n    hidden['config']['units'] += 3\n    output['build_config']['input_shape'][-1] += 3\n\n    # Initially disconnect the new units, then add their residual vote.\n    residual = np.zeros((3, 2))\n    w[o + 'kernel'].extend(residual.tolist())\n    vote = 1000. * np.array([1., 1., -1.])\n    residual[:, 0] -= vote\n    residual[:, 1] += vote\n    w[o + 'kernel'][-3:] = residual.tolist()\n    return n\n"
+}

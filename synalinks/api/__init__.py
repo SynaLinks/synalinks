@@ -293,6 +293,9 @@ from synalinks.src.modules.merging.logical_or import Or as Or
 from synalinks.src.modules.merging.logical_xor import Xor as Xor
 from synalinks.src.modules.module import Module as Module
 from synalinks.src.modules.module import current_call_id as current_call_id
+from synalinks.src.modules.neural_networks.neural_network import (
+    NeuralNetwork as NeuralNetwork,
+)
 from synalinks.src.modules.rerankers.rrf_reranker import RRFReranker as RRFReranker
 from synalinks.src.modules.retrievers.entity_fulltext_search import (
     EntityFullTextSearch as EntityFullTextSearch,
@@ -372,6 +375,7 @@ from synalinks.src.modules.ttc.self_critique import SelfCritique as SelfCritique
 from synalinks.src.ops.function import Function as Function
 from synalinks.src.ops.operation import Operation as Operation
 from synalinks.src.optimizers.omega import OMEGA as OMEGA
+from synalinks.src.optimizers.rlm_optimizer import RLMOptimizer as RLMOptimizer
 from synalinks.src.programs.program import Program as Program
 from synalinks.src.programs.sequential import Sequential as Sequential
 from synalinks.src.rewards.agent_as_judge import AgentAsJudge as AgentAsJudge

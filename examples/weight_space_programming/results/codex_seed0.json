@@ -1,0 +1,30 @@
+{
+ "model": "codex/default",
+ "budget": 10,
+ "seed": 0,
+ "session": {
+  "step": 0,
+  "variable": "neural_network_2/state_neural_network_2",
+  "accepted": true,
+  "evaluations_used": 3,
+  "sha256": "8701bccc1697e723d166cea33d8b6f1213eb72f7dd5b68edade5cb75383dbc97",
+  "transfer": "passed"
+ },
+ "A before": {
+  "band": 0.46,
+  "kept": 1.0
+ },
+ "A after fit": {
+  "band": 0.945,
+  "kept": 1.0
+ },
+ "B replay": {
+  "band": 0.951,
+  "kept": 1.0
+ },
+ "B before": {
+  "band": 0.464,
+  "kept": 1.0
+ },
+ "patch": "def patch(network: dict) -> dict:\n    from copy import deepcopy\n\n    result = deepcopy(network)\n    config = result['architecture']['config']\n    hidden, readout = config['layers'][-2:]\n    prefix = config['name'] + '/'\n    h = prefix + hidden['config']['name']\n    r = prefix + readout['config']['name']\n    weights = result['weights']\n\n    # Add relu(y - 1), initially disconnected from the logits.\n    hidden['config']['units'] += 1\n    readout['build_config']['input_shape'][-1] += 1\n    for row, coefficient in zip(weights[h + '/kernel'], (0.0, 1.0)):\n        row.append(coefficient)\n    weights[h + '/bias'].append(-1.0)\n    outgoing = weights[r + '/kernel']\n    outgoing.append([0.0, 0.0])\n\n    # Above y=1, favor right. Elsewhere the original logits are unchanged.\n    outgoing[-1][:] = [-100.0, 100.0]\n    return result\n"
+}

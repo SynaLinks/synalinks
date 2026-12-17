@@ -592,19 +592,7 @@ class Optimizer(SynalinksSaveable):
 
         # Per-output reward logs keep only the last validation pass, like `reward`.
         compile_reward = getattr(self.program, "_compile_reward", None)
-        reward_metrics = compile_reward.metrics if compile_reward is not None else []
-        saved = {
-            id(m): [copy.deepcopy(v.get_json()) for v in m.variables]
-            for m in reward_metrics
-        }
-
-        def restore_reward_metrics():
-            for metric in compile_reward.metrics if compile_reward is not None else []:
-                if id(metric) not in saved:
-                    metric.reset_state()  # Built during this step.
-                    continue
-                for variable, state in zip(metric.variables, saved[id(metric)]):
-                    variable.assign(state)
+        saved = self.save_reward_metrics()
 
         y_pred = await self.program.predict_on_batch(
             x=x,
@@ -649,7 +637,7 @@ class Optimizer(SynalinksSaveable):
                 x=val_x,
                 training=False,
             )
-            restore_reward_metrics()
+            self.restore_reward_metrics(saved)
             rewards = await self.program.compute_reward(
                 x=val_x,
                 y=val_y,
@@ -682,7 +670,7 @@ class Optimizer(SynalinksSaveable):
                 x=val_x,
                 training=False,
             )
-            restore_reward_metrics()
+            self.restore_reward_metrics(saved)
             rewards = await self.program.compute_reward(
                 x=val_x,
                 y=val_y,
@@ -706,6 +694,29 @@ class Optimizer(SynalinksSaveable):
         await self.reward_tracker.update_state(rewards)
         metrics = await self.program.compute_metrics(val_x, val_y, val_y_pred)
         return metrics
+
+    def save_reward_metrics(self):
+        """A snapshot of the compiled reward's per-output metrics.
+
+        Scoring a batch outside the validation passes (e.g. an optimizer that
+        evaluates candidates itself) updates these metrics; restore the snapshot
+        with `restore_reward_metrics` so it does not leak into the logs.
+        """
+        compile_reward = getattr(self.program, "_compile_reward", None)
+        metrics = compile_reward.metrics if compile_reward is not None else []
+        return {
+            id(m): [copy.deepcopy(v.get_json()) for v in m.variables] for m in metrics
+        }
+
+    def restore_reward_metrics(self, saved):
+        """Restore a `save_reward_metrics` snapshot; metrics built since are reset."""
+        compile_reward = getattr(self.program, "_compile_reward", None)
+        for metric in compile_reward.metrics if compile_reward is not None else []:
+            if id(metric) not in saved:
+                metric.reset_state()  # Built after the snapshot.
+                continue
+            for variable, state in zip(metric.variables, saved[id(metric)]):
+                variable.assign(state)
 
     def observe_training_batch(self, x=None, y=None, y_pred=None, rewards=None):
         """Hook called with every judged training batch and its per-sample

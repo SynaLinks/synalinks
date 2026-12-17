@@ -772,6 +772,13 @@ class Program(Trainer, Module):
         flat_dict = {}
 
         def _flatten(current_dict, prefix=""):
+            # A variable's JSON holds at least one non-dict field, a module scope
+            # only dicts: stop at the variable, so dict-valued fields (e.g. a
+            # network's architecture) stay whole instead of becoming paths.
+            if prefix and any(not isinstance(v, dict) for v in current_dict.values()):
+                for field, value in current_dict.items():
+                    flat_dict[prefix + field] = value
+                return
             for key, value in current_dict.items():
                 if isinstance(value, dict):
                     _flatten(value, prefix + key + "/")

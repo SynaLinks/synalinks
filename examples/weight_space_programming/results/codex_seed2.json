@@ -1,0 +1,30 @@
+{
+ "model": "codex/default",
+ "budget": 10,
+ "seed": 2,
+ "session": {
+  "step": 0,
+  "variable": "neural_network_2/state_neural_network_2",
+  "accepted": true,
+  "evaluations_used": 2,
+  "sha256": "edde6b18581562be13ac3c50cf0694364d69203db79b19940227efde598aa4de",
+  "transfer": "passed"
+ },
+ "A before": {
+  "band": 0.463,
+  "kept": 1.0
+ },
+ "A after fit": {
+  "band": 0.869,
+  "kept": 1.0
+ },
+ "B replay": {
+  "band": 0.869,
+  "kept": 1.0
+ },
+ "B before": {
+  "band": 0.465,
+  "kept": 1.0
+ },
+ "patch": "def patch(network: dict) -> dict:\n    import copy\n\n    result = copy.deepcopy(network)\n    config = result['architecture']['config']\n    hidden, output = [layer for layer in config['layers'] if layer['class_name'] == 'Dense']\n    prefix = config['name'] + '/'\n    incoming = prefix + hidden['config']['name'] + '/'\n    outgoing = prefix + output['config']['name'] + '/'\n    weights = result['weights']\n\n    # Add a ReLU feature that is zero at and below the upper-band cutoff.\n    hidden['config']['units'] += 1\n    output['build_config']['input_shape'][-1] += 1\n    for row, coefficient in zip(weights[incoming + 'kernel'], (0.0, 1.0)):\n        row.append(coefficient)\n    weights[incoming + 'bias'].append(-1.25)\n\n    # Widen with zero output contribution, then apply the upper-band correction.\n    weights[outgoing + 'kernel'].append([0.0, 0.0])\n    weights[outgoing + 'kernel'][-1][:] = [-500.0, 500.0]\n    return result\n"
+}
