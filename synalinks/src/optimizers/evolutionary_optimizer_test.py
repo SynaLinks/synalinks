@@ -269,6 +269,81 @@ class EvolutionaryOptimizerTest(testing.TestCase):
 
         self.assertEqual(seen.get("selected_candidate"), seed_candidate)
 
+    async def test_crossover_never_merges_a_candidate_with_itself(self):
+        """The merge partner used to be drawn from the whole pool, so one
+        crossover in `len(best_candidates)` merged a candidate with itself."""
+        pairs = []
+
+        class _RecordingOptimizer(EvolutionaryOptimizer):
+            async def mutate_candidate(self, *args, **kwargs):
+                raise AssertionError("two best candidates: crossover expected")
+
+            async def merge_candidate(
+                self, step, trainable_variable, current_candidate, other_candidate, **kw
+            ):
+                pairs.append((current_candidate, other_candidate))
+                return None
+
+        best_candidates = [
+            {"prompt": "a", "reward": 0.2, "reward_count": 1},
+            {"prompt": "b", "reward": 0.8, "reward_count": 1},
+        ]
+        trainable_variable = JsonDataModel(
+            json={
+                "seed_candidates": [],
+                "best_candidates": best_candidates,
+                "nb_visit": 0,
+                "cumulative_reward": 0.0,
+                "prompt": "initial",
+            },
+            schema={"type": "object", "properties": {}},
+            name="trainable_var",
+        )
+
+        for selection in ("random", "best", "softmax"):
+            optimizer = _RecordingOptimizer(selection=selection, merging_rate=1.0)
+            for step in range(50):
+                await optimizer.propose_new_candidates(
+                    step=step,
+                    trainable_variables=[trainable_variable],
+                )
+
+        self.assertEqual(len(pairs), 150)
+        for current_candidate, other_candidate in pairs:
+            self.assertNotEqual(current_candidate, other_candidate)
+
+    async def test_crossover_falls_back_to_mutation_without_another_candidate(self):
+        mutated = []
+
+        class _RecordingOptimizer(EvolutionaryOptimizer):
+            async def mutate_candidate(self, step, trainable_variable, candidate, **kw):
+                mutated.append(candidate)
+                return None
+
+            async def merge_candidate(self, *args, **kwargs):
+                raise AssertionError("a single best candidate cannot be merged")
+
+        only_candidate = {"prompt": "a", "reward": 0.2, "reward_count": 1}
+        trainable_variable = JsonDataModel(
+            json={
+                "seed_candidates": [],
+                "best_candidates": [only_candidate],
+                "nb_visit": 0,
+                "cumulative_reward": 0.0,
+                "prompt": "initial",
+            },
+            schema={"type": "object", "properties": {}},
+            name="trainable_var",
+        )
+
+        optimizer = _RecordingOptimizer(merging_rate=1.0)
+        await optimizer.propose_new_candidates(
+            step=0,
+            trainable_variables=[trainable_variable],
+        )
+
+        self.assertEqual(mutated, [only_candidate])
+
     async def test_select_variable_name_to_update_does_not_raise(self):
         """Regression test: `select_variable_name_to_update` on an
         EvolutionaryOptimizer used to raise
