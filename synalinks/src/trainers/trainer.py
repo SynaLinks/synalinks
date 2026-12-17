@@ -757,8 +757,19 @@ class Trainer:
                                 epoch,
                                 self.trainable_variables,
                             )
+                            # The program the step leaves, on the step's validation.
+                            step_logs = {
+                                **logs,
+                                **await self.optimizer.validation_logs(
+                                    self.trainable_variables,
+                                    val_x=mini_val_x if mini_val_x is not None else val_x,
+                                    val_y=mini_val_y if mini_val_y is not None else val_y,
+                                ),
+                            }
+                        else:
+                            step_logs = logs
 
-                        callbacks.on_train_batch_end(step, logs)
+                        callbacks.on_train_batch_end(step, step_logs)
                         if self.stop_training:
                             break
 

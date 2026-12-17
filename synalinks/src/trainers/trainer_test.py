@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from synalinks.src import callbacks as callbacks_module
 from synalinks.src import metrics
 from synalinks.src import modules
 from synalinks.src import optimizers
@@ -442,6 +443,73 @@ class TestTrainer(testing.TestCase):
                 x=x, y=y, batch_size=len(x), validation_data=(x_val, y_val), **kwargs
             )
             self.assertEqual(seen, [expected])
+
+    @patch("litellm.acompletion")
+    async def test_each_step_logs_the_validation_of_the_program_it_leaves(
+        self, mock_completion
+    ):
+        mock_answer = AnswerWithRationale(rationale="r", answer="Paris")
+        mock_completion.return_value = {
+            "choices": [{"message": {"content": json.dumps(mock_answer.get_json())}}]
+        }
+        (x, y), (x_val, y_val) = load_test_data()
+        program = await program_test()
+        program.compile(
+            optimizer=optimizers.random_few_shot.RandomFewShot(),
+            reward=rewards.ExactMatch(in_mask=["answer"]),
+            metrics=[
+                metrics.MeanMetricWrapper(
+                    rewards.exact_match, name="exact_match", in_mask=["answer"]
+                )
+            ],
+        )
+        steps = []
+
+        class Steps(callbacks_module.Callback):
+            def on_train_batch_end(self, batch, logs=None):
+                steps.append(dict(logs))
+
+        history = await program.fit(
+            x=x,
+            y=y,
+            batch_size=(len(x) + 1) // 2,
+            epochs=1,
+            validation_data=(x_val, y_val),
+            minibatch_size=None,
+            callbacks=[Steps()],
+        )
+        self.assertEqual(len(steps), 2)
+        for logs in steps:
+            self.assertEqual(
+                {k for k in logs if k.startswith("val_")},
+                {"val_reward", "val_exact_match"},
+            )
+        # The program the last step leaves is the one the epoch validates
+        for name in ("val_reward", "val_exact_match"):
+            self.assertAlmostEqual(steps[-1][name], history.history[name][-1])
+
+    async def test_measure_leaves_the_program_metrics_as_they_were(self):
+        program = await program_test()
+        program.compile(
+            optimizer=optimizers.random_few_shot.RandomFewShot(),
+            reward=rewards.ExactMatch(in_mask=["answer"]),
+            metrics=[
+                metrics.MeanMetricWrapper(
+                    rewards.exact_match, name="exact_match", in_mask=["answer"]
+                )
+            ],
+        )
+        (_, _), (x_val, y_val) = load_test_data()
+        y_pred = [
+            AnswerWithRationale(rationale="r", answer=y.answer if i else "none")
+            for i, y in enumerate(y_val)
+        ]
+        await program.compute_metrics(x_val, y_val, y_val)
+        before = program.get_metrics_result()
+        logs = await program.optimizer.measure(x_val, y_val, y_pred)
+        self.assertAlmostEqual(logs["val_exact_match"], 1 - 1 / len(y_val))
+        self.assertAlmostEqual(logs["val_reward"], 1 - 1 / len(y_val))
+        self.assertEqual(program.get_metrics_result(), before)
 
     async def test_fit_without_validation_data_says_why(self):
         program = await program_test()
