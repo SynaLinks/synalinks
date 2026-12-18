@@ -19,8 +19,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 
-# Synalinks brand violet (matches the logo gradient #4E2275 → #B07DDB in img/).
-_BRAND_COLOR = "#B07DDB"
+# Synalinks brand teal (matches the logo gradient #0A3F4A → #3F93A3 in img/).
+_BRAND_COLOR = "#3F93A3"
 # Terminal stand-in for the Möbius-strip logo.
 _BRAND_ICON = "∞"
 
