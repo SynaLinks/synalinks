@@ -29,6 +29,7 @@ from synalinks.src.modules.agents.utils.skills_utils import discover_skills_in_r
 from synalinks.src.modules.agents.utils.skills_utils import load_skill
 from synalinks.src.modules.agents.utils.skills_utils import resolve_skills_paths
 from synalinks.src.modules.core.generator import Generator
+from synalinks.src.modules.core.generator import default_instructions
 from synalinks.src.modules.language_models import get as _get_lm
 from synalinks.src.modules.language_models.language_model import StreamingIterator
 from synalinks.src.modules.language_models.language_model import _cached_message_to_chunks
@@ -114,6 +115,17 @@ def default_agent_prompt_template():
 def get_default_instructions():
     """The default parallel function calling agent instructions."""
     return """You are an helpful agent"""
+
+
+def get_default_final_instructions(instructions, schema):
+    """The agent's instructions, followed by the fields of the answer.
+
+    The final generator answers through structured output, not the
+    `final_answer` tool: nothing else shows it the fields of the schema.
+    """
+    if not schema:
+        return instructions
+    return instructions + "\n\n" + default_instructions(schema["properties"])
 
 
 @synalinks_export(
@@ -459,7 +471,8 @@ class FunctionCallingAgent(Module):
             answer is given" above); the final generator only writes it when a
             step gives none: an empty reply, a schema the model answered in
             prose, or `max_iterations` spent. If not provided, use the same
-            instructions as the tool calls generator.
+            instructions as the tool calls generator, followed by the fields
+            of the schema.
         temperature (float): Optional. The temperature for the LM call.
         max_tokens (int): Optional. Maximum number of tokens to generate. Default
             None (the model's own default; caps generation length when set).
@@ -585,10 +598,9 @@ class FunctionCallingAgent(Module):
         if not instructions:
             instructions = get_default_instructions()
         self.instructions = instructions
-        if not final_instructions:
-            self.final_instructions = instructions
-        else:
-            self.final_instructions = final_instructions
+        self.final_instructions = final_instructions or get_default_final_instructions(
+            instructions, self.schema
+        )
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.top_p = top_p

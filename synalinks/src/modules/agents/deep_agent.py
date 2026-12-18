@@ -191,7 +191,8 @@ class DeepAgent(FunctionCallingAgent):
         instructions (str): Override the default system instructions.
             When omitted, the default is built from the workdir.
         final_instructions (str): Instructions for the final-answer
-            generator. Defaults to ``instructions``.
+            generator. Defaults to ``instructions``, followed by the
+            fields of the schema.
         temperature (float): LM sampling temperature. Defaults to None
             (the model's own default applies).
         max_tokens (int): Optional. Maximum number of tokens to generate.

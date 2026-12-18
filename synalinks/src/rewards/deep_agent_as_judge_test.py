@@ -282,10 +282,13 @@ class DeepAgentAsJudgeTest(testing.TestCase):
             tools = [m for m in kwargs["messages"] if m.get("role") == "tool"]
             if not tools:
                 if "AAA" in text:
-                    name, arguments = "write_file", {
-                        "path": "/notes_A.txt",
-                        "content": "A",
-                    }
+                    name, arguments = (
+                        "write_file",
+                        {
+                            "path": "/notes_A.txt",
+                            "content": "A",
+                        },
+                    )
                 else:
                     await asyncio.sleep(0.2)
                     name, arguments = "list_files", {}
@@ -353,7 +356,9 @@ class DeepAgentAsJudgeTest(testing.TestCase):
         self.assertIn("impartial judge", instructions)
         self.assertIn("`inputs_file`", instructions)
         self.assertIn("an integer between 1 and 10", instructions)
-        self.assertEqual(reward.program.agent.final_instructions, instructions)
+        final_instructions = reward.program.agent.final_instructions
+        self.assertTrue(final_instructions.startswith(instructions))
+        self.assertIn("- `reward` (Literal[1, 2, 3", final_instructions)
 
     def test_deep_agent_as_judge_custom_instructions(self):
         language_model = LanguageModel(model="ollama/mistral")

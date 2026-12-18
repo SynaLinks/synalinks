@@ -244,7 +244,9 @@ class AgentAsJudgeTest(testing.TestCase):
         instructions = reward.program.agent.instructions
         self.assertIn("Use the available tools", instructions)
         self.assertIn("an integer between 1 and 10", instructions)
-        self.assertEqual(reward.program.agent.final_instructions, instructions)
+        final_instructions = reward.program.agent.final_instructions
+        self.assertTrue(final_instructions.startswith(instructions))
+        self.assertIn("- `reward` (Literal[1, 2, 3", final_instructions)
 
     def test_agent_as_judge_config_round_trip(self):
         language_model = LanguageModel(model="ollama/mistral")

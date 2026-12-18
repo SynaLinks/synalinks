@@ -283,7 +283,8 @@ class SQLAgent(FunctionCallingAgent):
             base's tables so the LM knows what's available without an
             extra schema call.
         final_instructions (str): Instructions for the final-answer
-            generator. Defaults to ``instructions``.
+            generator. Defaults to ``instructions``, followed by the
+            fields of the schema.
         temperature (float): LM sampling temperature, set low for deterministic
             SQL generation. Defaults to None (the model's own default applies).
         max_tokens (int): Optional. Maximum number of tokens to generate.

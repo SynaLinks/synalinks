@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from typing import Literal
 from unittest.mock import patch
 
 from synalinks import modules
@@ -10,6 +11,7 @@ from synalinks.src import testing
 from synalinks.src.backend import ChatMessage
 from synalinks.src.backend import ChatMessages
 from synalinks.src.backend import DataModel
+from synalinks.src.backend import Field
 from synalinks.src.backend.common.op_scope import op_scope
 from synalinks.src.modules import Generator
 from synalinks.src.modules import Input
@@ -20,6 +22,22 @@ from synalinks.src.programs import Program
 
 
 class GeneratorModuleTest(testing.TestCase):
+    def test_default_instructions_describe_each_field(self):
+        class Emotion(DataModel):
+            label: Literal["joy", "fear"] = Field(description="The dominant emotion")
+            confidence: float
+
+        generator = Generator(
+            data_model=Emotion,
+            language_model=LanguageModel(model="ollama/mistral"),
+        )
+        self.assertEqual(
+            generator.instructions,
+            "Your task is to answer with a JSON containing the following keys:\n"
+            "- `label` (Literal['joy', 'fear']): The dominant emotion\n"
+            "- `confidence` (float)",
+        )
+
     def test_format_message(self):
         class Query(DataModel):
             query: str

@@ -65,8 +65,9 @@ class ProgramTest(testing.TestCase):
             description="Useful to answer in a step by step manner.",
         )
 
-        data_model_fields = list(AnswerWithRationale.get_schema()["properties"].keys())
-        instructions = default_instructions(data_model_fields)
+        instructions = default_instructions(
+            AnswerWithRationale.get_schema()["properties"]
+        )
 
         state_tree = program.get_state_tree()
 
@@ -212,8 +213,9 @@ class ProgramTest(testing.TestCase):
 
         state_tree = program.get_state_tree()
 
-        data_model_fields = list(AnswerWithRationale.get_schema()["properties"].keys())
-        instructions = default_instructions(data_model_fields)
+        instructions = default_instructions(
+            AnswerWithRationale.get_schema()["properties"]
+        )
 
         expected_tree = {
             "trainable_variables": {

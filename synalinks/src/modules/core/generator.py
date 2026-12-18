@@ -25,6 +25,7 @@ from synalinks.src.modules.language_models.language_model import StreamingIterat
 from synalinks.src.modules.language_models.language_model import tool_to_wire
 from synalinks.src.modules.module import Module
 from synalinks.src.saving import serialization_lib
+from synalinks.src.utils.summary_utils import schema_type_str
 
 ROLES = [
     ChatRole.SYSTEM,
@@ -99,13 +100,24 @@ def default_prompt_template():
 """.strip()
 
 
-def default_instructions(data_model_fields):
-    return f"""
-Your task is to answer with a JSON containing the following keys: {data_model_fields}
-""".strip()
+def default_instructions(properties):
+    """Name each field of the schema with its Python-like type and description.
+
+    A provider's structured output may only constrain the decoding (Ollama turns
+    the schema into a grammar), so the model reads the fields in the instructions.
+    """
+    return "Your task is to answer with a JSON containing the following keys:\n" + (
+        "\n".join(
+            f"- `{name}` ({schema_type_str(prop)})"
+            + (f": {prop['description']}" if prop.get("description") else "")
+            for name, prop in properties.items()
+        )
+    )
 
 
 def default_decision_instructions(data_model_fields):
+    # A decision model is asked each field as a question, with its description
+    # and options: the instructions only name them.
     return f"""
 Your task is to answer the following questions about the inputs: {data_model_fields}
 """.strip()
@@ -400,11 +412,11 @@ class Generator(Module):
             examples = []
         self.examples = examples
         if not instructions and self.schema:
-            data_model_keys = list(self.schema["properties"].keys())
+            properties = self.schema["properties"]
             if self.decision_model is not None:
-                instructions = default_decision_instructions(data_model_keys)
+                instructions = default_decision_instructions(list(properties))
             else:
-                instructions = default_instructions(data_model_keys)
+                instructions = default_instructions(properties)
         elif not instructions:
             instructions = default_chat_instructions()
         self.instructions = instructions
