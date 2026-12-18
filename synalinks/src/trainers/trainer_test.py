@@ -487,6 +487,10 @@ class TestTrainer(testing.TestCase):
         # The program the last step leaves is the one the epoch validates
         for name in ("val_reward", "val_exact_match"):
             self.assertAlmostEqual(steps[-1][name], history.history[name][-1])
+        # The history keeps the logs of every step
+        self.assertEqual(set(history.step_history), set(steps[0]))
+        for name, values in history.step_history.items():
+            self.assertEqual(values, [logs[name] for logs in steps])
 
     async def test_measure_leaves_the_program_metrics_as_they_were(self):
         program = await program_test()

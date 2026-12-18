@@ -79,6 +79,51 @@ class PlotHistoryTest(testing.TestCase):
         history = self.generate_random_history(num_epochs=30, metrics=metrics)
         plot_history(history, to_folder=tempfile.gettempdir())
 
+    def test_plot_history_per_step(self):
+        """`History` records every training step, and `per_step` plots them."""
+        history = History()
+        for step in range(6):
+            history.on_train_batch_end(step, {"reward": step / 10, "val_reward": 0.5})
+        self.assertEqual(history.step_history["reward"], [0.0, 0.1, 0.2, 0.3, 0.4, 0.5])
+        self.assertEqual(history.history, {})
+
+        plot_history(history, to_folder=tempfile.gettempdir(), per_step=True)
+        with self.assertRaisesRegex(ValueError, "not found in history"):
+            plot_history(history, metrics_filter=["val_reward"])
+
+    def test_plot_history_siblings_per_step(self):
+        """Every plot reads the steps when `per_step` is set: the histories
+        below have no epoch, so the plots would fail on the epoch records."""
+
+        def step_history(scale):
+            history = History()
+            for step in range(6):
+                history.on_train_batch_end(step, {"reward": scale * step / 10})
+            return history
+
+        folder = tempfile.gettempdir()
+        runs = [step_history(1.0), step_history(0.5)]
+        plot_history_with_mean_and_std(runs, to_folder=folder, per_step=True)
+        plot_history_comparison(
+            {"A": runs[0], "B": runs[1]}, to_folder=folder, per_step=True
+        )
+        plot_history_comparison_with_mean_and_std(
+            {"A": runs, "B": runs}, to_folder=folder, per_step=True
+        )
+        with self.assertRaises(IndexError):
+            plot_history_with_mean_and_std(runs, to_folder=folder)
+
+    def test_plot_history_comparison_with_a_shorter_later_condition(self):
+        """A condition shorter than an earlier one used to leave the earlier
+        one's statistics longer than the x-axis, which matplotlib refuses."""
+        plot_history_comparison_with_mean_and_std(
+            {
+                "long": self.generate_random_history_list(num_epochs=12),
+                "short": self.generate_random_history_list(num_epochs=10),
+            },
+            to_folder=tempfile.gettempdir(),
+        )
+
     def test_plot_history_with_mean_and_std(self):
         """Test plot_history_with_mean_and_std function."""
         metrics = ["reward", "reward_val", "f1_score", "accuracy"]

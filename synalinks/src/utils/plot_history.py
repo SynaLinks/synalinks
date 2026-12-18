@@ -8,6 +8,8 @@ from matplotlib.ticker import MaxNLocator
 
 from synalinks.src.api_export import synalinks_export
 from synalinks.src.utils.plot_utils import generate_distinct_colors
+from synalinks.src.utils.plot_utils import history_records
+from synalinks.src.utils.plot_utils import history_xlabel
 
 # Build figures through the object-oriented ``matplotlib.figure.Figure`` API
 # rather than ``pyplot``. ``pyplot`` lazily instantiates a GUI figure manager
@@ -23,11 +25,12 @@ def plot_history(
     history,
     to_file="training_history.png",
     to_folder=None,
-    xlabel="Epochs",
+    xlabel="auto",
     ylabel="Scores",
     title="Training history",
     grid=True,
     metrics_filter=None,
+    per_step=False,
     **kwargs,
 ):
     """Plots the training history of a program and saves it to a file.
@@ -51,12 +54,16 @@ def plot_history(
             Default to "training_history.png".
         to_folder (str, optional): The folder where the plot will be saved.
             If provided, will be combined with to_file.
-        xlabel (str): Optional. The label for the x-axis. Default to "Epochs".
+        xlabel (str): Optional. The label for the x-axis. Default to "auto":
+            "Steps" if `per_step` else "Epochs".
         ylabel (str): Optional. The label for the y-axis. Default to "Scores".
         title (str): Optional. The title of the plot. Default to "Training history".
         grid (bool): Whether to display the grid on the plot. Default to True.
         metrics_filter (list, optional): List of specific metrics to plot.
             If None, all metrics will be plotted.
+        per_step (bool): Whether to plot one point per training step
+            (`history.step_history`) instead of one per epoch
+            (`history.history`). Default to False.
         **kwargs (keyword arguments): Additional keyword arguments
             forwarded to `plt.plot()`
 
@@ -69,7 +76,10 @@ def plot_history(
             for inline display. If running in a Marimo notebook returns a marimo image.
             Otherwise returns the filepath where the image has been saved.
     """
-    all_metrics = list(history.history.keys())
+    records = history_records(history, per_step)
+    xlabel = history_xlabel(xlabel, per_step)
+
+    all_metrics = list(records.keys())
 
     if metrics_filter is not None:
         if not all(metric in all_metrics for metric in metrics_filter):
@@ -82,7 +92,7 @@ def plot_history(
     ax = fig.subplots()
 
     for i, metric in enumerate(all_metrics):
-        ax.plot(history.history[metric], label=metric, color=colors[i], **kwargs)
+        ax.plot(records[metric], label=metric, color=colors[i], **kwargs)
 
     if xlabel:
         ax.set_xlabel(xlabel)
@@ -95,7 +105,7 @@ def plot_history(
         ax.set_title(title)
 
     # Set y-axis limits: minimum 0.0, maximum 1.0 but allow exceeding if needed
-    all_values = [val for metric in all_metrics for val in history.history[metric]]
+    all_values = [val for metric in all_metrics for val in records[metric]]
     max_value = max(all_values) if all_values else 1.0
     ax.set_ylim(0.0, max(1.0, max_value * 1.05))  # 5% padding above max value
 
@@ -130,12 +140,13 @@ def plot_history_with_mean_and_std(
     history_list,
     to_file="training_history_with_mean_and_std.png",
     to_folder=None,
-    xlabel="Epochs",
+    xlabel="auto",
     ylabel="Scores",
     title="Training history with mean and std",
     grid=True,
     alpha=0.2,
     metrics_filter=None,
+    per_step=False,
     **kwargs,
 ):
     """Plots the mean and standard deviation of multiple training history list.
@@ -165,7 +176,8 @@ def plot_history_with_mean_and_std(
             Default to "training_history_with_mean_and_std.png".
         to_folder (str, optional): The folder where the plot will be saved.
             If provided, will be combined with to_file.
-        xlabel (str): Optional. The label for the x-axis. Default to "Epochs".
+        xlabel (str): Optional. The label for the x-axis. Default to "auto":
+            "Steps" if `per_step` else "Epochs".
         ylabel (str): Optional. The label for the y-axis. Default to "Scores".
         title (str): Optional. The title of the plot.
             Default to "Training history with mean and std".
@@ -173,6 +185,9 @@ def plot_history_with_mean_and_std(
         alpha (float): The transparency of the standard deviation area. Default to 0.2.
         metrics_filter (list, optional): List of specific metrics to plot.
             If None, all metrics will be plotted.
+        per_step (bool): Whether to plot one point per training step
+            (`history.step_history`) instead of one per epoch
+            (`history.history`). Default to False.
         **kwargs (keyword arguments): Additional keyword arguments
             forwarded to `plt.plot()` for the mean lines.
 
@@ -186,13 +201,15 @@ def plot_history_with_mean_and_std(
             for inline display. If running in a Marimo notebook returns a marimo image.
             Otherwise returns the filepath where the image has been saved.
     """
+    xlabel = history_xlabel(xlabel, per_step)
+
     if not history_list:
         raise ValueError("history_list cannot be empty")
 
     if not isinstance(history_list, list):
         raise ValueError("history_list must be a list of History objects")
 
-    all_metrics = list(history_list[0].history.keys())
+    all_metrics = list(history_records(history_list[0], per_step).keys())
 
     if metrics_filter is not None:
         if not all(metric in all_metrics for metric in metrics_filter):
@@ -202,18 +219,25 @@ def plot_history_with_mean_and_std(
         all_metrics = metrics_filter
 
     for i, history in enumerate(history_list):
-        if not all(metric in history.history for metric in all_metrics):
+        if not all(
+            metric in history_records(history, per_step) for metric in all_metrics
+        ):
             raise ValueError(
                 f"Entry {i}: All history objects must contain the same metrics"
             )
 
-    min_epochs = min(len(history.history[all_metrics[0]]) for history in history_list)
+    min_epochs = min(
+        len(history_records(history, per_step)[all_metrics[0]])
+        for history in history_list
+    )
 
     all_values = {metric: [] for metric in all_metrics}
 
     for history in history_list:
         for metric in all_metrics:
-            all_values[metric].append(history.history[metric][:min_epochs])
+            all_values[metric].append(
+                history_records(history, per_step)[metric][:min_epochs]
+            )
 
     mean_values = {}
     std_values = {}
@@ -296,12 +320,13 @@ def plot_history_comparison(
     history_dict,
     to_file="training_history_comparison.png",
     to_folder=None,
-    xlabel="Epochs",
+    xlabel="auto",
     ylabel="Scores",
     title="Training History Comparison",
     grid=True,
     metrics_filter=None,
     linestyle_cycle=None,
+    per_step=False,
     **kwargs,
 ):
     """Plots comparison of training histories across different conditions/models.
@@ -350,13 +375,17 @@ def plot_history_comparison(
             Default to "training_history_comparison.png".
         to_folder (str, optional): The folder where the plot will be saved.
             If provided, will be combined with to_file.
-        xlabel (str): Optional. The label for the x-axis. Default to "Epochs".
+        xlabel (str): Optional. The label for the x-axis. Default to "auto":
+            "Steps" if `per_step` else "Epochs".
         ylabel (str): Optional. The label for the y-axis. Default to "Scores".
         title (str): Optional. The title of the plot
             (Default to "Training History Comparison").
         grid (bool): Whether to display the grid on the plot. Default to True.
         metrics_filter (list, optional): List of specific metrics to plot.
             If None, all metrics will be plotted.
+        per_step (bool): Whether to plot one point per training step
+            (`history.step_history`) instead of one per epoch
+            (`history.history`). Default to False.
         linestyle_cycle (list, optional): List of line styles to cycle through
             for conditions (Default to ['-', '--', '-.', ':']).
         **kwargs (keyword arguments): Additional keyword arguments
@@ -372,20 +401,26 @@ def plot_history_comparison(
             for inline display. If running in a Marimo notebook returns a marimo image.
             Otherwise returns the filepath where the image has been saved.
     """
+    xlabel = history_xlabel(xlabel, per_step)
+
     if not history_dict:
         raise ValueError("history_dict cannot be empty")
 
     # Get all metric names and validate consistency
     condition_names = list(history_dict.keys())
-    all_metric_names = list(history_dict[condition_names[0]].history.keys())
+    all_metric_names = list(
+        history_records(history_dict[condition_names[0]], per_step).keys()
+    )
 
     # Validate that all conditions have the same metrics
     for condition in condition_names:
-        if set(history_dict[condition].history.keys()) != set(all_metric_names):
+        if set(history_records(history_dict[condition], per_step).keys()) != set(
+            all_metric_names
+        ):
             raise ValueError(
                 f"Condition '{condition}' has inconsistent metric names. "
                 f"Expected: {all_metric_names}, "
-                f"Got: {list(history_dict[condition].history.keys())}"
+                f"Got: {list(history_records(history_dict[condition], per_step).keys())}"
             )
 
     if metrics_filter is not None:
@@ -411,7 +446,7 @@ def plot_history_comparison(
             linestyle = linestyle_cycle[cond_idx % len(linestyle_cycle)]
 
             ax.plot(
-                history.history[metric],
+                history_records(history, per_step)[metric],
                 label=f"{condition} - {metric}",
                 color=colors[metric_idx],
                 linestyle=linestyle,
@@ -432,7 +467,7 @@ def plot_history_comparison(
     all_values = []
     for condition in condition_names:
         for metric in metric_names:
-            all_values.extend(history_dict[condition].history[metric])
+            all_values.extend(history_records(history_dict[condition], per_step)[metric])
     max_value = max(all_values) if all_values else 1.0
     ax.set_ylim(0.0, max(1.0, max_value * 1.05))  # 5% padding above max value
 
@@ -467,13 +502,14 @@ def plot_history_comparison_with_mean_and_std(
     history_comparison_dict,
     to_file="training_history_comparison_with_mean_and_std.png",
     to_folder=None,
-    xlabel="Epochs",
+    xlabel="auto",
     ylabel="Scores",
     title="Training History Comparison with Mean and Std",
     grid=True,
     alpha=0.2,
     metrics_filter=None,
     linestyle_cycle=None,
+    per_step=False,
     **kwargs,
 ):
     """Plots comparison of training histories with mean and standard deviation
@@ -501,7 +537,8 @@ def plot_history_comparison_with_mean_and_std(
             Default to "training_history_comparison_with_mean_and_std.png".
         to_folder (str, optional): The folder where the plot will be saved.
             If provided, will be combined with to_file.
-        xlabel (str): Optional. The label for the x-axis. Default to "Epochs".
+        xlabel (str): Optional. The label for the x-axis. Default to "auto":
+            "Steps" if `per_step` else "Epochs".
         ylabel (str): Optional. The label for the y-axis. Default to "Scores".
         title (str): Optional. The title of the plot.
             Default to "Training History Comparison with Mean and Std".
@@ -509,6 +546,9 @@ def plot_history_comparison_with_mean_and_std(
         alpha (float): The transparency of the standard deviation area. Default to 0.2.
         metrics_filter (list, optional): List of specific metrics to plot.
             If None, all metrics will be plotted.
+        per_step (bool): Whether to plot one point per training step
+            (`history.step_history`) instead of one per epoch
+            (`history.history`). Default to False.
         linestyle_cycle (list, optional): List of line styles to cycle through
             for conditions (Default to ['-', '--', '-.', ':']).
         **kwargs (keyword arguments): Additional keyword arguments
@@ -524,6 +564,8 @@ def plot_history_comparison_with_mean_and_std(
             for inline display. If running in a Marimo notebook returns a marimo image.
             Otherwise returns the filepath where the image has been saved.
     """
+    xlabel = history_xlabel(xlabel, per_step)
+
     if not history_comparison_dict:
         raise ValueError("history_comparison_dict cannot be empty")
 
@@ -539,16 +581,19 @@ def plot_history_comparison_with_mean_and_std(
             raise ValueError(f"History list for condition '{condition}' cannot be empty")
 
     # Get metric names from first condition's first history
-    all_metric_names = list(history_comparison_dict[condition_names[0]][0].history.keys())
+    all_metric_names = list(
+        history_records(history_comparison_dict[condition_names[0]][0], per_step).keys()
+    )
 
     # Validate consistency across all conditions and histories
     for condition in condition_names:
         for i, history in enumerate(history_comparison_dict[condition]):
-            if set(history.history.keys()) != set(all_metric_names):
+            if set(history_records(history, per_step).keys()) != set(all_metric_names):
                 raise ValueError(
                     f"History {i} for condition '{condition}' has inconsistent "
                     "metric names. "
-                    f"Expected: {all_metric_names}, Got: {list(history.history.keys())}"
+                    f"Expected: {all_metric_names}, "
+                    f"Got: {list(history_records(history, per_step).keys())}"
                 )
 
     if metrics_filter is not None:
@@ -563,28 +608,26 @@ def plot_history_comparison_with_mean_and_std(
 
     # Calculate statistics for each condition and metric
     condition_stats = {}
-    min_epochs = float("inf")
+    # Every run of every condition is cut to the shortest one.
+    min_epochs = min(
+        len(history_records(history, per_step)[metric_names[0]])
+        for condition in condition_names
+        for history in history_comparison_dict[condition]
+    )
 
     for condition in condition_names:
-        # Find minimum epochs across all histories for this condition
-        cond_min_epochs = min(
-            len(history.history[metric_names[0]])
-            for history in history_comparison_dict[condition]
-        )
-        min_epochs = min(min_epochs, cond_min_epochs)
-
         condition_stats[condition] = {}
         for metric in metric_names:
             # Collect all values for this metric across runs
             all_values = []
             for history in history_comparison_dict[condition]:
-                all_values.append(history.history[metric][:cond_min_epochs])
+                all_values.append(history_records(history, per_step)[metric][:min_epochs])
 
             # Calculate mean and std across runs
             values_array = np.array(all_values)
-            mean_vals = np.mean(values_array, axis=0)[:min_epochs]
+            mean_vals = np.mean(values_array, axis=0)
             std_vals = (
-                np.std(values_array, axis=0, ddof=1)[:min_epochs]
+                np.std(values_array, axis=0, ddof=1)
                 if len(all_values) > 1
                 else np.zeros_like(mean_vals)
             )
