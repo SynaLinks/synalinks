@@ -13,14 +13,22 @@ class History(Callback):
     This callback is automatically applied to
     every Synalinks program. The `History` object
     gets returned by the `fit()` method of programs.
+
+    `history` holds one value per epoch for each metric, `step_history` one
+    value per training step.
     """
 
     def __init__(self):
         super().__init__()
         self.history = {}
+        self.step_history = {}
 
     def on_train_begin(self, logs=None):
         self.epoch = []
+
+    def on_train_batch_end(self, batch, logs=None):
+        for k, v in (logs or {}).items():
+            self.step_history.setdefault(k, []).append(v)
 
     def on_epoch_end(self, epoch, logs=None):
         logs = logs or {}
