@@ -21,6 +21,9 @@ from synalinks.src.backend import JsonDataModel
 from synalinks.src.backend import SymbolicDataModel
 from synalinks.src.backend import is_chat_messages
 from synalinks.src.modules.agents.function_calling_agent import FunctionCallingAgent
+from synalinks.src.modules.agents.function_calling_agent import (
+    get_default_final_instructions,
+)
 from synalinks.src.modules.agents.utils.agents_utils import InputsSummary
 from synalinks.src.modules.agents.utils.agents_utils import call_tool
 from synalinks.src.modules.agents.utils.agents_utils import check_public_tool_name
@@ -754,7 +757,8 @@ class RecursiveLanguageModelAgent(FunctionCallingAgent):
             stubs) is appended to the step generator's prompt template
             instead, so in-context optimization can never alter it.
         final_instructions (str): Optional. Instructions for the final
-            answer generator. Defaults to ``instructions``.
+            answer generator. Defaults to ``instructions``, followed by
+            the fields of the schema.
         temperature (float): Optional. Sampling temperature
             (Default None, the model's own default).
         max_tokens (int): Optional. Maximum number of tokens to generate.
@@ -986,14 +990,16 @@ class RecursiveLanguageModelAgent(FunctionCallingAgent):
             guidance = get_subagent_tools_guidance()
             if guidance not in instructions:
                 instructions = instructions + "\n\n" + guidance
-        resolved_final_instructions = final_instructions or instructions
+        if not schema and data_model:
+            schema = data_model.get_schema()
+        resolved_final_instructions = (
+            final_instructions or get_default_final_instructions(instructions, schema)
+        )
         sandbox_description = self.sandbox_type.description
         # guarded: serialized agents round-trip post-append instructions
         if sandbox_description and sandbox_description not in instructions:
             instructions = instructions + "\n\n" + sandbox_description
 
-        if not schema and data_model:
-            schema = data_model.get_schema()
         guidance_tools = [*(tools or []), *(sandbox_tools or [])]
         if self._file_tools_enabled:
             # signature/docstring introspection only, never invoked

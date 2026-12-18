@@ -478,7 +478,7 @@ class DecisionModelTest(testing.TestCase):
             decision_model=DecisionModel(model="typesafe/jev-latest"),
         )
         self.assertEqual(
-            generator.instructions, default_decision_instructions(properties)
+            generator.instructions, default_decision_instructions(["is_billing"])
         )
         generator = synalinks.Generator(
             data_model=Billing,

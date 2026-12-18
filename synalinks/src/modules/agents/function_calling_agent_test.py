@@ -1257,6 +1257,36 @@ class FinalGeneratorAlwaysBuiltTest(testing.TestCase):
                         self.assertTrue(agent.final_generator.built)
 
 
+class DefaultFinalInstructionsTest(testing.TestCase):
+    def test_default_final_instructions_name_the_fields_of_the_schema(self):
+        class Answer(DataModel):
+            answer: str = Field(description="The answer")
+
+        language_model = LanguageModel(model="ollama/mistral")
+        tools = [Tool(calculate)]
+        agent = FunctionCallingAgent(
+            data_model=Answer, language_model=language_model, tools=tools
+        )
+        self.assertEqual(
+            agent.final_instructions,
+            agent.instructions
+            + "\n\nYour task is to answer with a JSON containing the following keys:"
+            "\n- `answer` (str): The answer",
+        )
+        # Saved final instructions come back as given: the fields are named once.
+        reloaded = FunctionCallingAgent.from_config(agent.get_config())
+        self.assertEqual(reloaded.final_instructions, agent.final_instructions)
+        chat = FunctionCallingAgent(language_model=language_model, tools=tools)
+        self.assertEqual(chat.final_instructions, chat.instructions)
+        given = FunctionCallingAgent(
+            data_model=Answer,
+            language_model=language_model,
+            tools=tools,
+            final_instructions="Answer now.",
+        )
+        self.assertEqual(given.final_instructions, "Answer now.")
+
+
 class SkillsToolWiringTest(testing.TestCase):
     """The built-in `read_skill` tool added when Agent Skills are configured."""
 

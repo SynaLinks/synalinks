@@ -325,7 +325,8 @@ class VectorRAGAgent(FunctionCallingAgent):
             When omitted, defaults are built from the knowledge base's
             tables and the configured ``search_type``.
         final_instructions (str): Instructions for the final-answer
-            generator. Defaults to ``instructions``.
+            generator. Defaults to ``instructions``, followed by the
+            fields of the schema.
         temperature (float): LM sampling temperature. Defaults to None (the
             model's own default applies).
         max_tokens (int): Optional. Maximum number of tokens to generate.
