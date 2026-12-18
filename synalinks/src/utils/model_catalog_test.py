@@ -85,6 +85,15 @@ class SupportedModelsTest(testing.TestCase):
         self.assertEqual(str(requests[0].url), "http://gpu:8000/v1/models")
         self.assertEqual(requests[0].headers["Authorization"], "Bearer secret")
 
+    @patch.dict(os.environ, {"HOPSCOTCH_API_KEY": "hs-test"})
+    async def test_hopscotch_asks_its_server_with_its_key(self):
+        patcher, requests = mock_server(openai_compatible)
+        with patcher:
+            models = await LanguageModel.supported_models("hopscotch")
+        self.assertEqual(models, ["hopscotch/Qwen/Qwen3-4B", "hopscotch/Qwen/Qwen3-8B"])
+        self.assertEqual(str(requests[0].url), "https://api.hopscotchlabs.ai/v1/models")
+        self.assertEqual(requests[0].headers["Authorization"], "Bearer hs-test")
+
     async def test_sglang_asks_its_local_server(self):
         patcher, requests = mock_server(openai_compatible)
         with patcher:

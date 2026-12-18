@@ -3,8 +3,8 @@
 environment variables each one needs, the models it serves and their info.
 
 Hosted providers list their models from litellm's model table. Self-hosted
-ones (Ollama, vLLM, SGLang...) and open catalogs (OpenRouter, Doubleword) are asked
-for the models they actually serve.
+ones (Ollama, vLLM, SGLang...) and open catalogs (OpenRouter, Doubleword,
+Hopscotch) are asked for the models they actually serve.
 """
 
 import asyncio
@@ -88,6 +88,11 @@ PROVIDERS = {
     },
     "gemini": {"env": [env_var("GEMINI_API_KEY")]},
     "groq": {"env": [env_var("GROQ_API_KEY")]},
+    "hopscotch": {
+        "env": [env_var("HOPSCOTCH_API_KEY")],
+        "default_api_base": "https://api.hopscotchlabs.ai/v1",
+        "server": OPENAI_COMPATIBLE,
+    },
     "huggingface": {"env": [env_var("HUGGINGFACE_API_KEY")]},
     "mirai": {
         "env": [],

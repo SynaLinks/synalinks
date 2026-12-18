@@ -65,6 +65,9 @@ OPENROUTER_IGNORED_PROVIDERS = (
     "nebius",
 )
 
+# The OpenAI-compatible endpoint of `hopscotch/` models.
+HOPSCOTCH_API_BASE = "https://api.hopscotchlabs.ai/v1"
+
 # Providers sent their own off switch for `reasoning_effort="none"`.
 DISABLES_REASONING = (
     "anthropic",
@@ -296,6 +299,7 @@ SUPPORTED_PROVIDERS = (
     "doubleword",
     "gemini",
     "groq",
+    "hopscotch",
     "huggingface",
     "mirai",
     "mistral",
@@ -531,6 +535,25 @@ class LanguageModel(Module):
 
     language_model = synalinks.LanguageModel(
         model="doubleword/qwen-qwen3-5-397b-a17b-fp8-dottxt",
+    )
+    ```
+
+    **Using Hopscotch models**
+
+    Hopscotch is an OpenAI-compatible LLM router. The `hopscotch/` prefix is
+    rewritten to `openai/` internally and `api_base` is defaulted to
+    `https://api.hopscotchlabs.ai/v1`, so structured outputs flow through the
+    standard OpenAI path. Requests are sent with `HOPSCOTCH_API_KEY`, never
+    `OPENAI_API_KEY`. Model IDs are pinned `provider/model` names.
+
+    ```python
+    import synalinks
+    import os
+
+    os.environ["HOPSCOTCH_API_KEY"] = "your-api-key"
+
+    language_model = synalinks.LanguageModel(
+        model="hopscotch/z-ai/glm-5.3",
     )
     ```
 
@@ -789,6 +812,13 @@ class LanguageModel(Module):
             model = model.replace("doubleword", "openai", 1)
             if not api_base:
                 api_base = "https://api.doubleword.ai/v1"
+        if model_provider == "hopscotch":
+            # Hopscotch is OpenAI-compatible: route via litellm's `openai`
+            # provider with the Hopscotch endpoint as `api_base`. Its key is
+            # added per call (see `_prepare_request`).
+            model = model.replace("hopscotch", "openai", 1)
+            if not api_base:
+                api_base = HOPSCOTCH_API_BASE
         if model_provider == "mirai":
             # Mirai serves a local OpenAI-compatible API without an API
             # key; `hosted_vllm` speaks that wire format and never asks
@@ -1384,6 +1414,13 @@ class LanguageModel(Module):
                     "api_base": self.api_base,
                 }
             )
+            if self.api_base.rstrip("/") == HOPSCOTCH_API_BASE and not kwargs.get(
+                "api_key"
+            ):
+                # Never let litellm fall back to `OPENAI_API_KEY` for this host.
+                kwargs["api_key"] = os.environ.get("HOPSCOTCH_API_KEY")
+                if not kwargs["api_key"]:
+                    raise ValueError("Set `HOPSCOTCH_API_KEY` to call Hopscotch models.")
         if streaming and schema:
             streaming = False
         if streaming:
@@ -1825,8 +1862,8 @@ class LanguageModel(Module):
         """Returns the language models a provider offers.
 
         Self-hosted providers and open catalogs (Ollama, vLLM, SGLang, Mirai,
-        OpenRouter, Doubleword) are asked for the models they serve, keeping the Ollama
-        models that can chat. The others are listed from litellm's model table;
+        OpenRouter, Doubleword, Hopscotch) are asked for the models they serve, keeping
+        the Ollama models that can chat. The others are listed from litellm's model table;
         for OpenAI with `OPENAI_API_KEY` set, narrowed to the models the account
         can use (with its fine-tuned models), from OpenAI's live list.
 

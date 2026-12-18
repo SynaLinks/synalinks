@@ -1289,6 +1289,7 @@ class SupportedProvidersTest(testing.TestCase):
             "doubleword",
             "gemini",
             "groq",
+            "hopscotch",
             "huggingface",
             "mirai",
             "mistral",
@@ -1343,6 +1344,49 @@ class SupportedProvidersTest(testing.TestCase):
         self.assertTrue(called["response_format"]["json_schema"]["strict"])
         # Not routed through OpenRouter: no provider preferences are added.
         self.assertNotIn("provider", called)
+
+    def test_hopscotch_is_a_provider_listed_from_its_server(self):
+        info = LanguageModel.provider_info("hopscotch")
+        self.assertEqual(
+            [(v["name"], v["required"], v["secret"]) for v in info["env"]],
+            [("HOPSCOTCH_API_KEY", True, True)],
+        )
+        self.assertEqual(info["default_api_base"], "https://api.hopscotchlabs.ai/v1")
+        self.assertEqual(info["lists_models_from"], "server")
+
+    @patch.dict(os.environ, {"HOPSCOTCH_API_KEY": "hs-test", "OPENAI_API_KEY": "sk-x"})
+    @patch("litellm.acompletion")
+    async def test_hopscotch_routes_to_openai_with_its_own_key(self, mock_completion):
+        class Answer(DataModel):
+            answer: str
+
+        lm = LanguageModel(model="hopscotch/z-ai/glm-5.3")
+        self.assertEqual(lm.model, "openai/z-ai/glm-5.3")
+        self.assertEqual(lm.api_base, "https://api.hopscotchlabs.ai/v1")
+        mock_completion.return_value = {
+            "choices": [{"message": {"content": '{"answer": "B"}'}}]
+        }
+        result = await lm(_chat_messages(), schema=Answer.get_schema())
+        self.assertEqual(result.get_json(), {"answer": "B"})
+        called = mock_completion.call_args.kwargs
+        self.assertEqual(called["api_base"], "https://api.hopscotchlabs.ai/v1")
+        self.assertEqual(called["api_key"], "hs-test")
+        self.assertEqual(called["response_format"]["type"], "json_schema")
+        self.assertTrue(called["response_format"]["json_schema"]["strict"])
+        # The key is not serialized, and a reloaded model still sends it.
+        self.assertNotIn("api_key", lm.get_config())
+        reloaded = LanguageModel.from_config(lm.get_config())
+        await reloaded(_chat_messages(), schema=Answer.get_schema())
+        self.assertEqual(mock_completion.call_args.kwargs["api_key"], "hs-test")
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "sk-x"})
+    @patch("litellm.acompletion")
+    async def test_hopscotch_never_sends_the_openai_key(self, mock_completion):
+        os.environ.pop("HOPSCOTCH_API_KEY", None)
+        lm = LanguageModel(model="hopscotch/z-ai/glm-5.3", retry=1)
+        with self.assertRaisesRegex(ValueError, "HOPSCOTCH_API_KEY"):
+            await lm(_chat_messages())
+        mock_completion.assert_not_called()
 
     @patch("litellm.acompletion")
     async def test_mirai_routes_to_local_hosted_vllm(self, mock_completion):
