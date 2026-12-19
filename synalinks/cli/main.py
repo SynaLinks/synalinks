@@ -19,8 +19,11 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 
-# Synalinks brand petrol blue.
+# Synalinks brand petrol blue, for the panel border.
 _BRAND_COLOR = "#0F5C6B"
+# A lighter tint of the same hue for text, readable on dark and light terminals
+# (contrast 4.3:1 on white and 4.6:1 on black, where the brand colour is 2.6:1 on black).
+_BRAND_TEXT_COLOR = "#2E8594"
 # Terminal stand-in for the Möbius-strip logo.
 _BRAND_ICON = "∞"
 
@@ -54,8 +57,8 @@ def _print_banner() -> None:
     """Print a violet icon + wordmark + version banner."""
     console = Console()
     logo = Text()
-    logo.append(f"{_BRAND_ICON} ", style=f"bold {_BRAND_COLOR}")
-    logo.append("synalinks", style=f"bold {_BRAND_COLOR}")
+    logo.append(f"{_BRAND_ICON} ", style=f"bold {_BRAND_TEXT_COLOR}")
+    logo.append("synalinks", style=f"bold {_BRAND_TEXT_COLOR}")
     console.print(logo)
     # Read the installed version without importing the (heavy) package.
     try:
@@ -282,7 +285,7 @@ def init(project_name, name, description, template, list_templates, force):
         if sign == "#":
             body.append(f"# {line}", style="green")
         elif sign:
-            body.append(f"{sign} ", style=f"bold {_BRAND_COLOR}")
+            body.append(f"{sign} ", style=f"bold {_BRAND_TEXT_COLOR}")
             body.append(line, style="bold white")
     title = Text()
     title.append("● ", style="#FF5F56")
