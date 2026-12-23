@@ -95,6 +95,18 @@ jobs:
               print("microVM ready:", prepare_microvm())
           raise SystemExit(0 if backend in ("microvm", "seatbelt") else 1)
           EOF
+      # ladybug downloads its extensions (vector, fts, algo) from its own
+      # server on the first INSTALL and keeps them in ~/.lbdb/extension; with
+      # the files there, INSTALL does not call out. Kept between runs, an
+      # outage of that server no longer fails the tests. A new lockfile starts
+      # from the last cache: only a new ladybug version downloads again.
+      - name: Cache ladybug extensions
+        uses: actions/cache@v4
+        with:
+          path: ~/.lbdb/extension
+          key: ladybug-extensions-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
+          restore-keys: |
+            ladybug-extensions-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the tests
         run: uv run pytest --cov-config=pyproject.toml
       - name: Generate coverage badge
