@@ -255,6 +255,45 @@ class E2BBehaviourTest(testing.TestCase):
         await sandbox.run_code("1 / 0", on_error=errors.append)
         self.assertEqual(errors[0].name, "ZeroDivisionError")
 
+    async def test_commands_run_without_retaining_output(self):
+        sandbox = await self.sandbox()
+        lines = []
+        result = await sandbox.commands.run(
+            "echo hi", retain_output=False, on_stdout=lines.append
+        )
+        self.assertEqual((result.stdout, result.stderr, lines), (None, None, ["hi\n"]))
+        handle = await sandbox.commands.run(
+            "echo bg", background=True, retain_output=False, on_stdout=lines.append
+        )
+        self.assertIsNone((await handle.wait()).stdout)
+        self.assertEqual((handle.stdout, lines), (None, ["hi\n", "bg\n"]))
+        with self.assertRaises(ours.CommandExitException) as failed:
+            await sandbox.commands.run("echo why >&2; exit 3", retain_output=False)
+        self.assertIsNone(failed.exception.stderr)
+        self.assertIn("why", str(failed.exception))
+
+    async def test_commands_run_with_another_shell(self):
+        sandbox = await self.sandbox()
+        for shell, cmd in (
+            (["python3", "-c"], "print('it' + \"'s\")"),
+            (["/bin/sh", "-c"], 'echo "it\'s"'),
+        ):
+            result = await sandbox.commands.run(cmd, shell=shell, envs={"A": "1"})
+            self.assertEqual(result.stdout, "it's\n")
+        for shell in ("sh", [], [""]):
+            with self.assertRaises(ours.InvalidArgumentException):
+                await sandbox.commands.run("echo", shell=shell)
+
+    async def test_cloud_sizing_and_paused_retention(self):
+        sandbox = await self.sandbox(idempotency_key="k")
+        await sandbox.set_paused_retention(None)
+        with self.assertRaises(ours.NotSupportedException):
+            await MirageSandbox.set_paused_retention(sandbox.sandbox_id, 3600)
+        with self.assertRaises(ours.NotSupportedException):
+            await MirageSandbox.create(cpu_count=2)
+        with self.assertRaises(ours.TemplateNotFoundException):
+            await MirageSandbox.create("no-such-template")
+
     async def test_run_code_envs_and_sandbox_envs(self):
         sandbox = await self.sandbox(envs={"BASE": "1"})
         execution = await sandbox.run_code(

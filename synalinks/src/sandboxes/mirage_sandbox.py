@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import collections.abc
 import contextlib
 import contextvars
 import dataclasses
@@ -32,6 +33,7 @@ from typing import Dict
 from typing import List
 from typing import Literal
 from typing import Optional
+from typing import Sequence
 from typing import Union
 
 from synalinks.src.api_export import synalinks_export
@@ -94,6 +96,11 @@ try:
     from mirage.bridge.sync import run_async_from_sync
     from mirage.policy import Deny
     from mirage.policy import Policy
+    from mirage.runtime.base import Runtime
+    from mirage.runtime.constants import PYTHON_COMMANDS
+    from mirage.runtime.constants import expand_captures
+    from mirage.runtime.python.local import LocalRuntime
+    from mirage.runtime.table import placement
     from mirage.types import PathSpec
 
     class CutNetworkPolicy(Policy):
@@ -113,6 +120,18 @@ try:
                 )
             return None
 
+    class HideHostPolicy(Policy):
+        """Refuse Mirage's views of the host in a confined sandbox.
+
+        With a ``host`` machine (what runs our ``python3``) Mirage's shell
+        answers these for the host itself: its name, CPUs, load and memory.
+        """
+
+        async def pre_command(self, ctx):
+            if ctx.command in HOST_VIEW_COMMANDS:
+                return Deny("this sandbox does not describe its host")
+            return None
+
 except (ImportError, OSError):  # pragma: no cover - mirage genuinely unusable
     # Kept as a backstop so an unusable mirage degrades to a clear error at
     # construction time rather than breaking `import synalinks`.
@@ -123,6 +142,7 @@ except (ImportError, OSError):  # pragma: no cover - mirage genuinely unusable
     run_async_from_sync = None
     PathSpec = None
     CutNetworkPolicy = None
+    HideHostPolicy = None
 
 
 DEFAULT_MOUNT = "/"
@@ -317,22 +337,21 @@ active_confine: contextvars.ContextVar[Optional[Dict[str, Any]]] = contextvars.C
 
 def local_runtime_supported() -> bool:
     """Whether the installed Mirage has the
-    ``LocalRuntime.interpret(self, engine, program, ctx)`` coroutine
-    `confine_shell_python` wraps (the layout since mirage-ai 0.0.7)."""
-    try:
-        from mirage.runtime.python.local import LocalRuntime
-    except ImportError:
-        return False
-    return inspect.iscoroutinefunction(getattr(LocalRuntime, "interpret", None))
+    ``LocalRuntime.interpret(self, engine, program, ctx, output, errors)``
+    coroutine `confine_shell_python` wraps (the signature since mirage-ai 0.1)."""
+    interpret = getattr(LocalRuntime, "interpret", None)
+    return inspect.iscoroutinefunction(interpret) and list(
+        inspect.signature(interpret).parameters
+    ) == ["self", "engine", "program", "ctx", "output", "errors"]
 
 
 def confine_shell_python(ws, vm: Optional[Dict[str, Any]] = None) -> bool:
     """Make the ``python3`` a shell command spawns in ``ws`` confine itself.
 
-    Mirage runs a shell's ``python3`` through the workspace's ``local`` runtime
+    Mirage runs a shell's ``python3`` through the workspace's ``host`` machine
     (a host CPython subprocess), not through our ``run_code`` bootstrap, so it
     would otherwise run unconfined. This wraps ``interpret`` on *that
-    workspace's* runtime instance (``run`` resolves the program, then calls
+    workspace's* engine instance (``run`` resolves the program, then calls
     it) to prepend the confinement prologue whenever
     `active_confine` is set. Nothing process-wide is patched: other workspaces,
     and any other Mirage user in the process, are untouched.
@@ -342,27 +361,32 @@ def confine_shell_python(ws, vm: Optional[Dict[str, Any]] = None) -> bool:
     microVM instead of on the host, where the prologue confines it again with
     the Linux backend.
 
-    Returns True when ``python3`` is confined (or is not served by ``local`` at
-    all, so it never reaches the host); False, with a warning, when the
-    runtime does not have the expected shape.
+    Returns True when every engine of ``ws`` is confined or a sandbox of
+    Mirage's own; False, with a warning, when one can reach the host.
     """
-    bindings = getattr(getattr(ws, "_registry", None), "runtime_bindings", None) or {}
-    runtime = bindings.get("python3")
-    if runtime is None or runtime_name(runtime) != "local":
-        return True
-    interpret = getattr(runtime, "interpret", None)
-    if getattr(interpret, "confines_shell_python", False):
-        return True
-    if not inspect.iscoroutinefunction(interpret):
-        warnings.warn(
-            "MirageSandbox: cannot confine run_bash's python3 (Mirage's local "
-            "runtime has no async `interpret`); shell python stays unconfined.",
-            RuntimeWarning,
-            stacklevel=3,
-        )
-        return False
+    patched = local_runtime_supported()
+    for runtime in ws.engines():
+        if host_escaping_machines([runtime], patched=patched):
+            warnings.warn(
+                f"MirageSandbox: cannot confine machine {runtime.name!r}: what "
+                "the shell runs there stays unconfined.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+            return False
+        if not isinstance(runtime, LocalRuntime):
+            continue
+        if not getattr(runtime.interpret, "confines_shell_python", False):
+            # An instance attribute shadows the class method.
+            runtime.interpret = confined_interpret(runtime.interpret, vm)
+    return True
 
-    async def interpret_confined(engine, program, ctx):
+
+def confined_interpret(interpret, vm: Optional[Dict[str, Any]]):
+    """``interpret`` (a ``LocalRuntime``'s), its programs confining themselves
+    (see `confine_shell_python`)."""
+
+    async def interpret_confined(engine, program, ctx, output, errors):
         cfg = active_confine.get()
         if cfg is not None:
             # ``repr`` (not ``json.dumps``) so the embedded config is valid
@@ -374,100 +398,109 @@ def confine_shell_python(ws, vm: Optional[Dict[str, Any]] = None) -> bool:
             )
             program = dataclasses.replace(program, code=prologue + program.code)
         if vm is not None:
-            return await run_in_microvm(vm, program, ctx)
-        return await interpret(engine, program, ctx)
+            return await run_in_microvm(vm, program, ctx, output, errors)
+        return await interpret(engine, program, ctx, output, errors)
 
     interpret_confined.confines_shell_python = True
-    # An instance attribute shadows the class method.
-    runtime.interpret = interpret_confined
-    return True
+    return interpret_confined
 
 
-# Which Mirage runtime serves ``python3``. This sandbox needs a *real* CPython:
+# Which Mirage machine serves ``python3``. This sandbox needs a *real* CPython:
 # the snippet bootstrap dill-loads the persisted namespace, imports third-party
 # packages and talks to the host over a unix socket for tool RPC. Mirage's own
-# default world binds ``python3`` to ``monty`` (a Rust Python subset) and would
-# serve none of that, so ``local`` (host CPython subprocess) is selected here
+# in-process engines (``monty``, a Rust Python subset) would serve none of
+# that, and with no machine at all there is no ``python3``, so a ``host``
+# machine (host CPython subprocess) is declared here
 # and *this* module supplies the isolation: `confine_shell_python` prepends
 # the namespace/seccomp prologue to every ``python3`` the shell spawns, exactly
 # as ``run_code``'s own bootstrap self-confines.
-DEFAULT_RUNTIMES = ("local",)
+DEFAULT_MACHINES = {"local": {"provider": "host"}}
 
 # Mirage shell commands that open connections from the host process.
 HOST_NETWORK_COMMANDS = frozenset({"curl", "wget"})
 
-# Runtimes that keep execution inside a sandbox of Mirage's own: ``monty`` (a
-# Rust interpreter with "no host filesystem, environment, or network access"),
-# ``wasi`` and ``quickjs`` (CPython / quickjs-ng under wasmtime, whose file I/O
-# is routed through the workspace dispatch), and ``workspace`` (the workspace's
-# own command engine, named ``vfs`` before mirage-ai 0.0.7). ``local`` is
-# deliberately absent: it reaches the host, and is only safe under confinement
-# once the run-python patch is installed, which the call site checks.
-# Deliberately an allowlist: an unrecognized runtime counts as host-escaping
+# Mirage shell commands that describe the host its programs run on.
+HOST_VIEW_COMMANDS = frozenset({"free", "hostname", "lscpu", "nproc", "top", "uptime"})
+
+# In-process engines that keep execution inside a sandbox of Mirage's own:
+# ``monty`` (a Rust interpreter with "no host filesystem, environment, or
+# network access"), ``wasi`` and ``quickjs`` (CPython / quickjs-ng under
+# wasmtime, whose file I/O is routed through the workspace dispatch).
+# Deliberately an allowlist: an unrecognized engine counts as host-escaping
 # rather than being trusted by default.
-SANDBOXED_RUNTIMES = frozenset({"monty", "wasi", "quickjs", "workspace"})
+SANDBOXED_RUNTIMES = frozenset({"monty", "wasi", "quickjs"})
 SANDBOXED_RUNTIMES_HINT = ", ".join(sorted(SANDBOXED_RUNTIMES))
 
 
-def runtime_name(entry) -> str:
-    """Name of a Mirage runtime entry, given either a name or an instance."""
-    if isinstance(entry, str):
-        return entry
-    return str(getattr(entry, "name", "") or entry.__class__.__name__)
+def named_machines(machines) -> Dict[str, Any]:
+    """Mirage's ``machines`` (entries by name, or engines and handles named by
+    their own ``name``) as entries by name. ``None`` means this sandbox's
+    default; empty means no machine."""
+    if machines is None:
+        return dict(DEFAULT_MACHINES)
+    if isinstance(machines, collections.abc.Mapping):
+        return dict(machines)
+    return {machine.name: machine for machine in machines}
 
 
-def host_escaping_runtimes(runtimes, patched: bool = False) -> List[str]:
-    """Names of ``runtimes`` entries that can execute code on the host.
+def host_escaping_machines(machines, patched: bool = False) -> List[str]:
+    """Names of the ``machines`` entries that can execute code on the host.
 
-    Keeps an explicit ``workspace_kwargs={"runtimes": ...}`` from quietly
-    defeating confinement; see the call site for the policy. ``local`` is
-    excused only when ``patched`` says `confine_shell_python` can apply, so
-    every ``python3`` it spawns carries the confinement prologue. ``None``
-    (meaning this sandbox's own default world) is resolved first, so the default
-    is judged by the same rule as anything a caller passes.
+    Keeps an explicit ``workspace_kwargs={"machines": ...}`` from quietly
+    defeating confinement; see the call site for the policy. An entry is judged
+    by what it runs, never by its name, which is the caller's to choose. A
+    ``host`` machine is excused only when ``patched`` says
+    `confine_shell_python` can apply, and only while it captures nothing but
+    ``python3``: any other program it captured would run without the
+    confinement prologue.
     """
-    allowed = set(SANDBOXED_RUNTIMES)
-    if patched:
-        allowed.add("local")
-    entries = runtimes if runtimes else DEFAULT_RUNTIMES
-    return [
-        name for name in (runtime_name(entry) for entry in entries) if name not in allowed
-    ]
-
-
-def adopt_runtimes(ws, runtimes=DEFAULT_RUNTIMES) -> None:
-    """Re-apply this sandbox's runtime world to a copied/loaded workspace.
-
-    ``Workspace.copy()`` and ``Workspace.load()`` both rebuild through Mirage's
-    ``_from_state``, which does not carry ``runtimes`` over: the new workspace
-    silently reverts to Mirage's default world, where ``python3`` is ``monty``
-    rather than the host CPython this sandbox's bootstrap needs. Re-adding the
-    entry restores it.
-
-    ``add_runtime`` appends, and the first capturer of a command wins, so this
-    only takes effect while nothing ahead of it claims ``python3`` (the usual
-    case: Mirage skips ``monty`` when its optional extra is absent). If
-    something does, the fork would quietly stop being able to run Python, so
-    say so rather than degrade in silence.
-    """
-    for name in runtimes:
-        try:
-            ws.add_runtime(name)
-        except Exception:  # noqa: BLE001 - already present / unknown to Mirage
-            continue
-    bindings = getattr(getattr(ws, "_registry", None), "runtime_bindings", None)
-    if bindings is None:
-        return
-    bound = runtime_name(bindings.get("python3")) if bindings.get("python3") else ""
-    if bound not in runtimes:
-        warnings.warn(
-            f"MirageSandbox: 'python3' is served by {bound or 'no runtime'} in "
-            f"this workspace, not {'/'.join(runtimes)}; the sandbox bootstrap "
-            "needs a real CPython, so Python execution will fail. Pass "
-            "workspace_kwargs={'runtimes': [...]} to choose explicitly.",
-            RuntimeWarning,
-            stacklevel=2,
+    escaping = []
+    for name, spec in named_machines(machines).items():
+        if isinstance(spec, Runtime):
+            provider, runtime = placement(spec)
+            captures = spec.captures
+        elif isinstance(spec, collections.abc.Mapping):
+            provider = spec.get("provider")
+            runtime = spec.get("runtime")
+            if provider == "host":
+                runtime = "sandlock" if "sandbox" in spec else "local"
+            captures = expand_captures(spec.get("captures") or PYTHON_COMMANDS)
+        else:  # a machine handle: elsewhere, and unknown to this sandbox
+            provider = runtime = None
+            captures = ()
+        sandboxed = provider == "in_process" and runtime in SANDBOXED_RUNTIMES
+        confined = (
+            patched
+            and (provider, runtime) == ("host", "local")
+            and set(captures) <= set(PYTHON_COMMANDS)
         )
+        if not (sandboxed or confined):
+            escaping.append(name)
+    return escaping
+
+
+def adopt_machines(ws, machines) -> None:
+    """Give a copied workspace the machines ``Workspace.copy()`` left behind.
+
+    The copy rebuilds the machines declared as an entry; an engine the caller
+    built stays with the parent. One Mirage will not share leaves the fork
+    without its ``python3``, so say so rather than degrade in silence.
+    """
+    present = {runtime.name for runtime in ws.engines()}
+    for name, spec in named_machines(machines).items():
+        if name in present:
+            continue
+        try:
+            ws.add_machine(name, spec)
+        except ValueError as e:
+            warnings.warn(
+                f"MirageSandbox: machine {name!r} was not carried over to this "
+                f"workspace ({e}); declare it as an entry "
+                "(workspace_kwargs={'machines': {name: {'provider': ...}}}) "
+                "for forks to have it.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
 
 @contextlib.contextmanager
@@ -826,6 +859,9 @@ class MirageCommands(Commands):
         stdin: Optional[bool] = None,
         timeout: Optional[float] = 60,
         request_timeout: Optional[float] = None,
+        *,
+        retain_output: bool = True,
+        shell: Optional[Sequence[str]] = None,
     ):
         environment = {**self.sandbox.envs, **(envs or {})}
         for key in environment:
@@ -834,7 +870,23 @@ class MirageCommands(Commands):
         prefix = "".join(f"export {k}={shlex.quote(v)}; " for k, v in environment.items())
         if cwd:
             prefix += f"cd {shlex.quote(cwd)} && "
-        line = f"( {prefix}{cmd}\n)" if prefix else cmd
+        program = cmd
+        if shell is not None:
+            if (
+                isinstance(shell, str)
+                or not isinstance(shell, collections.abc.Sequence)
+                or not shell
+                or not shell[0]
+            ):
+                raise InvalidArgumentException(
+                    "shell must start with the executable, e.g. ['sh', '-c']"
+                )
+            executable, *arguments = shell
+            # The virtual shell has ``sh`` and ``bash`` but no files for them.
+            if executable in ("/bin/sh", "/bin/bash", "/usr/bin/sh", "/usr/bin/bash"):
+                executable = posixpath.basename(executable)
+            program = shlex.join([executable, *arguments, cmd])
+        line = f"( {prefix}{program}\n)" if prefix else program
 
         async def execute(stdin_data: bytes):
             return await self.sandbox.run_shell(line, timeout, stdin=stdin_data or None)
@@ -851,6 +903,7 @@ class MirageCommands(Commands):
                 cmd=cmd,
                 envs=environment,
                 cwd=cwd,
+                retain_output=retain_output,
             )
             self.sandbox.processes[pid] = handle
             return handle
@@ -864,12 +917,17 @@ class MirageCommands(Commands):
             raise TimeoutException(stderr)
         if exit_code != 0:
             raise CommandExitException(
-                stderr=stderr,
-                stdout=stdout,
+                stderr=stderr if retain_output else None,
+                stdout=stdout if retain_output else None,
                 exit_code=exit_code,
                 error=error_from(stderr, exit_code),
             )
-        return CommandResult(stderr=stderr, stdout=stdout, exit_code=0, error=None)
+        return CommandResult(
+            stderr=stderr if retain_output else None,
+            stdout=stdout if retain_output else None,
+            exit_code=0,
+            error=None,
+        )
 
 
 @register_synalinks_serializable()
@@ -1152,15 +1210,14 @@ class MirageSandbox(Sandbox):
             ``sys.path.insert(...)`` in the snippet). No effect when unconfined
             (there the whole host filesystem is already visible). Read-only.
         workspace_kwargs (dict): Optional. Extra keyword arguments forwarded to
-            the Mirage ``Workspace`` constructor (e.g. ``consistency``,
-            ``cache_limit``, ``runtimes``). Under confinement the ``runtimes``
-            list is restricted to known-sandboxed engines
-            (``monty``, ``quickjs``, ``vfs``, ``wasi``); any other entry (such
-            as ``local``, which runs code on the **host** interpreter and so
-            bypasses confinement) is rejected under ``require_confinement`` and
-            stripped with a warning whenever ``confine`` is active. Mirage's
-            default runtime world is already sandboxed, so leaving ``runtimes``
-            unset needs no such handling.
+            the Mirage ``Workspace`` constructor (e.g. ``command_limits``,
+            ``max_memory``, ``machines``). Under confinement ``machines`` is
+            restricted to in-process sandboxed runtimes (``monty``,
+            ``quickjs``, ``wasi``) and to a ``host`` machine that captures
+            ``python3`` alone (the default), whose programs this sandbox
+            confines; any other entry could run code on the **host** and is
+            rejected under ``require_confinement``, and stripped with a warning
+            whenever ``confine`` is active.
         external_functions (dict): Optional. ``name -> callable`` mapping bound
             persistently and exposed inside the sandbox on every run (see
             above).
@@ -1356,50 +1413,48 @@ class MirageSandbox(Sandbox):
                     )
                 # ``python3`` spawned via ``run_bash`` is confined per workspace
                 # in `set_workspace`; this probe only decides, before any
-                # workspace exists, whether the ``local`` runtime is safe.
+                # workspace exists, whether the ``host`` machine is safe.
                 self.run_python_patched = local_runtime_supported()
 
-        # A runtime decides where a command's code actually executes, so under
-        # confinement it is part of the boundary. ``local`` (this sandbox's
-        # default, and what ``python3`` needs to be real CPython) spawns a host
-        # subprocess that "sees the host filesystem and environment, not the
+        # A machine decides where a command's code actually executes, so under
+        # confinement it is part of the boundary. The ``host`` machine (this
+        # sandbox's default, and what ``python3`` needs to be real CPython)
+        # spawns a host subprocess that "sees the host filesystem, not the
         # workspace mounts" -- safe here only because the patch above prepends
         # the confinement prologue to every snippet it runs. If that patch could
-        # not be installed, or a caller swaps in a runtime we cannot vouch for,
+        # not be installed, or a caller declares a machine we cannot vouch for,
         # the boundary has a hole: hard-error under ``require_confinement``,
         # strip (with a warning) whenever ``confine`` is active. Fail-closed on
-        # purpose: anything unrecognized counts as host-escaping, so a runtime
+        # purpose: anything unrecognized counts as host-escaping, so an engine
         # added by a future Mirage release cannot silently inherit trust it was
         # never audited for.
-        escaping = host_escaping_runtimes(
-            self.workspace_kwargs.get("runtimes"),
-            patched=self.run_python_patched,
-        )
+        machines = self.workspace_kwargs.get("machines")
+        escaping = host_escaping_machines(machines, patched=self.run_python_patched)
         if escaping and (self.confine or self.require_confinement):
             listed = ", ".join(repr(name) for name in escaping)
             if self.require_confinement:
                 raise ValueError(
-                    "MirageSandbox(require_confinement=True): runtime "
+                    "MirageSandbox(require_confinement=True): machine "
                     f"{listed} can execute code on the host, bypassing "
-                    "confinement. Use only sandboxed runtimes "
-                    f"({SANDBOXED_RUNTIMES_HINT}), or 'local' on a host where "
-                    "the run-python confinement patch applies."
+                    "confinement. Use only in-process sandboxed runtimes "
+                    f"({SANDBOXED_RUNTIMES_HINT}), or a 'host' machine that "
+                    "captures python3 alone, where the run-python confinement "
+                    "patch applies."
                 )
             warnings.warn(
-                f"MirageSandbox: runtime {listed} executes code on the host "
+                f"MirageSandbox: machine {listed} executes code on the host "
                 "and bypasses confinement; dropping it because confine=True.",
                 RuntimeWarning,
                 stacklevel=2,
             )
-            kept = [
-                entry
-                for entry in (self.workspace_kwargs.get("runtimes") or DEFAULT_RUNTIMES)
-                if runtime_name(entry) in SANDBOXED_RUNTIMES
-            ]
             # Pin the survivors explicitly (even when empty): dropping the key
-            # would fall back to this sandbox's ``local`` default, which is the
-            # very thing being removed. An empty list leaves Mirage's bare vfs.
-            self.workspace_kwargs["runtimes"] = kept
+            # would fall back to this sandbox's ``host`` default, which may be
+            # the very thing being removed. Empty leaves Mirage's bare shell.
+            self.workspace_kwargs["machines"] = {
+                name: spec
+                for name, spec in named_machines(machines).items()
+                if name not in escaping
+            }
 
         self.set_workspace(self.new_workspace())
         self.init_host_state()
@@ -1498,8 +1553,9 @@ class MirageSandbox(Sandbox):
             # Each workspace has its own runtime instances, so every new one
             # (construction, reset, heal, fork) needs its ``python3`` wrapped.
             self.run_python_patched = confine_shell_python(ws, self.vm)
+            # ``Workspace.copy`` drops coded policies, so each workspace gets its own.
+            ws.policies.add(HideHostPolicy())
             if not self.confine_network:
-                # ``Workspace.copy`` drops coded policies, so each workspace gets its own.
                 ws.policies.add(CutNetworkPolicy())
         if not self.require_confinement:
             return
@@ -1596,7 +1652,7 @@ class MirageSandbox(Sandbox):
         """
         kwargs = dict(self.workspace_kwargs)
         kwargs.setdefault("session_id", self.session_id)
-        kwargs.setdefault("runtimes", list(DEFAULT_RUNTIMES))
+        kwargs["machines"] = named_machines(kwargs.get("machines"))
         ws = Workspace(self.resources, mode=self.mode, **kwargs)
         # A host FUSE mount serves the namespace backend's pivot and Seatbelt's
         # working dir; the microVM guest mounts the filesystem itself.
@@ -1667,7 +1723,7 @@ class MirageSandbox(Sandbox):
             ``require_confinement``, ``seccomp``
             (filter active), ``read_only_runtime``, ``network`` (``{"mode": ...}``:
             ``host`` unconfined, else ``cut`` / ``full`` / ``allowlist``),
-            ``host_runtimes`` (names of configured runtimes that execute code on
+            ``host_runtimes`` (names of configured machines that execute code on
             the host rather than in a sandbox; should be empty when confined),
             ``tools`` (sorted bound-callable names, the egress + capability
             surface) and ``mounts`` (``prefix -> mode``, the actual per-mount
@@ -1689,8 +1745,8 @@ class MirageSandbox(Sandbox):
             "seccomp": bool(self.seccomp_blob) and self.confine,
             "read_only_runtime": self.confine,
             "network": network,
-            "host_runtimes": host_escaping_runtimes(
-                self.workspace_kwargs.get("runtimes"),
+            "host_runtimes": host_escaping_machines(
+                self.workspace_kwargs.get("machines"),
                 patched=self.run_python_patched,
             ),
             "tools": sorted(self.functions),
@@ -2439,12 +2495,13 @@ class MirageSandbox(Sandbox):
         mounts = resources if resources is not None else {DEFAULT_MOUNT: RAMVFS()}
         ws = resolve_sync(
             Workspace.load(
-                io.BytesIO(base64.b64decode(payload["workspace"])), mounts=mounts
+                io.BytesIO(base64.b64decode(payload["workspace"])),
+                mounts=mounts,
+                # A snapshot does not record its machines: without them there is
+                # no ``python3``, which the bootstrap needs.
+                machines=named_machines((workspace_kwargs or {}).get("machines")),
             )
         )
-        # Same as `fork`: a loaded workspace comes back without the runtime
-        # world, so ``python3`` would not be the CPython the bootstrap needs.
-        adopt_runtimes(ws, (workspace_kwargs or {}).get("runtimes") or DEFAULT_RUNTIMES)
         instance = cls.bare(timeout=payload.get("timeout", 5.0), name=payload.get("name"))
         instance.session_id = payload.get("session_id", "default")
         if mode is not None:
@@ -2545,11 +2602,7 @@ class MirageSandbox(Sandbox):
                 child.functions = dict(self.functions)
                 child.rlimits = dict(self.rlimits)
                 ws = await self.workspace.copy()
-                # ``copy`` rebuilds through Mirage's ``_from_state``, which drops the
-                # runtime world; without this the child's ``python3`` is not CPython.
-                adopt_runtimes(
-                    ws, self.workspace_kwargs.get("runtimes") or DEFAULT_RUNTIMES
-                )
+                adopt_machines(ws, self.workspace_kwargs.get("machines"))
                 # Confine the child to its *own* fork: it needs its own FUSE mount
                 # (``copy()`` does not carry one over) so the child's snippet pivots
                 # into the child's filesystem, not the parent's. A child only requires

@@ -254,7 +254,9 @@ def recv_frame(sock):
 
 # The guest FUSE daemon: serves GUEST_MOUNT by forwarding every operation over
 # vsock to the host's `FsBridge`. One connection per libfuse worker thread.
-FS_SRC = CODEC_SRC + r"""
+FS_SRC = (
+    CODEC_SRC
+    + r"""
 import errno, socket, sys, threading
 import mfusepy
 
@@ -283,7 +285,9 @@ for _op in %(ops)r:
     setattr(Proxy, _op, lambda self, *args, _op=_op: call(_op, *args))
 
 mfusepy.FUSE(Proxy(), MOUNT, foreground=True, allow_other=True)
-""" % {"ops": FS_OPS}
+"""
+    % {"ops": FS_OPS}
+)
 
 HELPER_SRC = os.path.join(os.path.dirname(__file__), "krun", "krun_helper.c")
 ENTITLEMENTS = """<?xml version="1.0" encoding="UTF-8"?>
@@ -846,13 +850,13 @@ class FsBridge:
         self._server.close()
 
 
-async def run_in_microvm(vm: Dict[str, Any], program, ctx) -> Any:
+async def run_in_microvm(vm: Dict[str, Any], program, ctx, output, errors) -> Any:
     """Run one Mirage Python ``Program`` in a fresh microVM; return a ``RunResult``.
 
     ``vm`` holds the launch settings from `prepare_microvm` plus the sandbox's
     live ``hostdir``, ``fs`` (the ``MirageFS`` of its workspace), ``network``,
-    ``cpus`` and ``memory_mb``. ``program`` and ``ctx`` are what Mirage's
-    ``LocalRuntime.interpret`` receives.
+    ``cpus`` and ``memory_mb``. ``program``, ``ctx`` and the ``output`` and
+    ``errors`` sinks are what Mirage's ``LocalRuntime.interpret`` receives.
     """
     from mirage.io.types import materialize
     from mirage.runtime.python.execution import prepare_source
@@ -951,9 +955,10 @@ async def run_in_microvm(vm: Dict[str, Any], program, ctx) -> Any:
             proc.kill()  # kills the VM with it
             await proc.wait()
             raise
+        await output(stdout)
+        if stderr:
+            await errors(stderr)
         return RunResult(
-            stdout=stdout,
-            stderr=stderr or None,
             exit_code=proc.returncode if proc.returncode is not None else 1,
         )
     finally:

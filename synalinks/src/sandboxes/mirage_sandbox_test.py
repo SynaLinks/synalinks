@@ -910,7 +910,7 @@ class MirageSandboxTest(_SandboxTestCase):
         self.assertFalse(caps["seccomp"])
         self.assertEqual(caps["network"], {"mode": "host"})
         self.assertEqual(caps["tools"], [])
-        # Unconfined, the default 'local' runtime is host-reaching by design and
+        # Unconfined, the default 'local' machine is host-reaching by design and
         # is reported as such rather than hidden.
         self.assertEqual(caps["host_runtimes"], ["local"])
 
@@ -952,11 +952,18 @@ class MirageSandboxTest(_SandboxTestCase):
                 # The graceful strip-with-a-warning path; fail-closed (the
                 # default) raises instead, covered by the next test.
                 require_confinement=False,
-                workspace_kwargs={"runtimes": ["workspace", "not-a-vouched-runtime"]},
+                workspace_kwargs={
+                    "machines": {
+                        "python": {"provider": "host"},
+                        "tools": {"provider": "host", "captures": ["@external"]},
+                    }
+                },
             )
         self.assertEqual(sandbox.granted_capabilities()["host_runtimes"], [])
         # The vouched entry survives; only the unknown one is removed.
-        self.assertEqual(sandbox.workspace_kwargs["runtimes"], ["workspace"])
+        self.assertEqual(
+            sandbox.workspace_kwargs["machines"], {"python": {"provider": "host"}}
+        )
         sandbox.close()
 
     @unittest.skipUnless(_NAMESPACES_OK, _NS_REASON)
@@ -966,7 +973,9 @@ class MirageSandboxTest(_SandboxTestCase):
                 timeout=_TIMEOUT,
                 confine=True,
                 require_confinement=True,
-                workspace_kwargs={"runtimes": ["not-a-vouched-runtime"]},
+                workspace_kwargs={
+                    "machines": {"tools": {"provider": "host", "captures": ["git"]}}
+                },
             )
 
     @unittest.skipUnless(_NAMESPACES_OK, _NS_REASON)
@@ -1548,6 +1557,31 @@ class MirageSandboxConfineTest(_SandboxTestCase):
         finally:
             sandbox.close()
 
+    async def test_a_confined_shell_does_not_describe_the_host(self):
+        import platform
+
+        sandbox = MirageSandbox(timeout=_TIMEOUT, confine=True, confine_network=True)
+        sandboxes = [sandbox]
+        try:
+            sandboxes += await sandbox.fork()
+            for each in sandboxes:
+                for command in (
+                    "hostname",
+                    "top -b -n1",
+                    "uptime",
+                    "free -m",
+                    "nproc --all",
+                    "lscpu",
+                    "bash -c 'env hostname'",
+                    "echo | xargs hostname",
+                ):
+                    result = await each.run_bash(command)
+                    self.assertIn("Permission denied", result["stderr"], command)
+                    self.assertNotIn(platform.node(), result["stdout"], command)
+        finally:
+            for each in sandboxes:
+                each.close()
+
     async def test_confine_refuses_host_side_network_commands(self):
         # Mirage runs curl / wget in the host process, outside the network cut.
         import http.server
@@ -1835,6 +1869,37 @@ class ShellPythonConfinementTest(_SandboxTestCase):
         self.assertIs(LocalRuntime.interpret, class_interpret)
         other_interpret = other.workspace._registry.runtime_bindings["python3"].interpret
         self.assertFalse(getattr(other_interpret, "confines_shell_python", False))
+
+    async def test_machines_are_judged_by_what_they_run_not_their_name(self):
+        from mirage.runtime.python.local import LocalRuntime
+
+        from synalinks.src.sandboxes import mirage_sandbox as ms
+
+        def escaping(spec):
+            return ms.host_escaping_machines({"monty": spec}, patched=True)
+
+        for spec in (
+            {"provider": "in_process", "runtime": "monty"},
+            {"provider": "host"},
+            {"provider": "host", "captures": ["@python"]},
+            LocalRuntime(),
+        ):
+            self.assertEqual(escaping(spec), [], spec)
+        for spec in (
+            {"provider": "host", "captures": ["python3", "git"]},
+            {"provider": "host", "captures": ["@external"]},
+            {"provider": "host", "sandbox": {}},
+            {"provider": "remote", "runtime": "monty", "url": "https://x.test"},
+            {"provider": "docker", "image": "python"},
+            {"provider": "in_process", "runtime": "some.module:Engine"},
+            {},
+            LocalRuntime(captures=["@external"]),
+            type("Custom", (LocalRuntime,), {})(),
+            object(),
+        ):
+            self.assertEqual(escaping(spec), ["monty"], spec)
+        # Not patched, the default machine is a hole too.
+        self.assertEqual(ms.host_escaping_machines(None, patched=False), ["local"])
 
     async def test_wrapped_runtime_passes_code_through_when_inactive(self):
         from synalinks.src.sandboxes import mirage_sandbox as ms
