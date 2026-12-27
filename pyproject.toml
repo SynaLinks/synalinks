@@ -32,7 +32,9 @@ dependencies = [
   "jinja2",
   "jsonschema",
   # >=0.24.1: ladybug's server no longer serves the 0.19 extensions (404), so
-  # an older ladybug cannot install vector, fts or algo at all.
+  # an older ladybug cannot install vector, fts or algo at all. Its algo
+  # extension (PageRank, community detection) needs a libnetworkit it does not
+  # ship, so those do not work until LadybugDB/ladybug#857 is fixed.
   "ladybug>=0.24.1",
   # E2B's chart extraction for the sandbox's Result.chart (MIT).
   "e2b-charts>=1.0.0",
