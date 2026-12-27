@@ -37,7 +37,7 @@ Synalinks is to LM programs what Keras is to deep learning. The differences that
 - **No parsing**: every LM call uses constrained structured output, so the answer always matches the schema.
 - **JSON variables**: the optimizer trains structured variables (instructions, examples, plans, rules, code), not only strings.
 - **The Keras training loop**: `compile()`, `fit()`, `evaluate()`, `predict()`, callbacks and KerasTuner.
-- **GraphRAG and graph-based memory**: constrained knowledge graph extraction, an embedded graph database, graph retrievers and GraphRAG are built in. DSPy has no built-in module for any of them: the only search tools it provides (`dspy.retrievers.Embeddings`, `dspy.ColBERTv2`) find text passages by similarity.
+- **GraphRAG and graph-based memory**: constrained knowledge graph extraction, an embedded graph database, graph retrievers and GraphRAG are built in. DSPy has no built-in module for any of them: the search tools it provides (`dspy.retrievers.Embeddings`, `dspy.ColBERTv2`, and the Databricks and Weaviate retrievers) all find text passages by similarity.
 - **Batteries included**: an embedded sandbox for agents, an embedded SQL knowledge base, decision models, FastAPI and MCP deployment.
 - **JSON saving**: the whole program (architecture, variables, optimizer state) is one JSON file. No pickle.
 - **Async only**: branches and tool calls run in parallel by default.
