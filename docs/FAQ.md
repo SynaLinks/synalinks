@@ -2,7 +2,13 @@
 
 ## General questions
 
-- [What makes Synalinks revolutionary compared to DSPy?](#what-makes-synalinks-revolutionary-compared-to-dspy)
+- [What makes Synalinks different from DSPy?](#what-makes-synalinks-different-from-dspy)
+- [Do I need Docker to let agents run code?](#do-i-need-docker-to-let-agents-run-code)
+- [Do I need a vector or graph database server?](#do-i-need-a-vector-or-graph-database-server)
+- [When should I use a decision model instead of a language model?](#when-should-i-use-a-decision-model-instead-of-a-language-model)
+- [Can the optimizer train something other than prompts?](#can-the-optimizer-train-something-other-than-prompts)
+- [How do I keep the cost of a training run under control?](#how-do-i-keep-the-cost-of-a-training-run-under-control)
+- [Can my coding agent write Synalinks code?](#can-my-coding-agent-write-synalinks-code)
 - [Why do you focus on in-context techniques?](#why-do-you-focus-on-in-context-techniques)
 - [I already use structured output, why would I use Synalinks?](#i-already-use-structured-output-why-would-i-use-synalinks)
 - [Can Synalinks be used for non-LMs applications](#can-synalinks-be-used-for-non-lms-applications)
@@ -23,9 +29,67 @@
 
 ---
 
-### What makes Synalinks revolutionary compared to DSPy?
+### What makes Synalinks different from DSPy?
 
-While DSPy wrestles with PyTorch complexity, Synalinks delivers the elegant simplicity of Keras with enterprise-grade power. We're the only framework featuring logical flows inspired by logical circuits and parrallel function calling agents. Synalinks transforms AI workflow design into an intuitive, natural process that accelerates development cycles and reduces implementation complexity.
+Synalinks is to LM programs what Keras is to deep learning. The differences that matter most:
+
+- **Typed graphs**: a program is a graph of modules whose JSON schemas are checked when you build it, before any LM call.
+- **No parsing**: every LM call uses constrained structured output, so the answer always matches the schema.
+- **JSON variables**: the optimizer trains structured variables (instructions, examples, plans, rules, code), not only strings.
+- **The Keras training loop**: `compile()`, `fit()`, `evaluate()`, `predict()`, callbacks and KerasTuner.
+- **GraphRAG and graph-based memory**: constrained knowledge graph extraction, an embedded graph database, graph retrievers and GraphRAG are built in. DSPy has no built-in module for any of them: the search tools it provides (`dspy.retrievers.Embeddings`, `dspy.ColBERTv2`, and the Databricks and Weaviate retrievers) all find text passages by similarity.
+- **Batteries included**: an embedded sandbox for agents, an embedded SQL knowledge base, decision models, FastAPI and MCP deployment.
+- **JSON saving**: the whole program (architecture, variables, optimizer state) is one JSON file. No pickle.
+- **Async only**: branches and tool calls run in parallel by default.
+
+See [Differences with DSPy](Differences%20with%20DSPy.md) for the full comparison and the concept mapping.
+
+---
+
+### Do I need Docker to let agents run code?
+
+No. `DeepAgent` and the `RecursiveLanguageModelAgent` run code and shell commands in an embedded sandbox: no Docker, no container runtime, no external sandbox service. The code runs with your real Python and your installed packages, on a virtual filesystem, with the host filesystem hidden and the network cut by default.
+
+The sandbox always uses the strongest isolation your machine supports and refuses to run code it cannot confine. It only needs one system dependency (`fuse3` on Linux, `libkrun` on macOS, WSL2 on Windows). See the [Agents](guides/Agents.md) and [Deep Agent](guides/Deep%20Agent.md) guides.
+
+---
+
+### Do I need a vector or graph database server?
+
+No. A `KnowledgeBase` runs inside your Python process and stores everything in a local file:
+
+- **SQL knowledge base**: one table per `DataModel`, with full-text (BM25), vector, regex and hybrid search.
+- **Graph knowledge base**: entities and relations, with constrained knowledge graph extraction and semantic deduplication. This is what GraphRAG and graph-based agent memories are built on.
+
+On top of them you get ready-made [SQL](guides/SQL%20Agent.md), [Cypher](guides/Cypher%20Agent.md) and [vector RAG](guides/Vector%20RAG%20Agent.md) agents and [GraphRAG](guides/GraphRAG.md). See the [Knowledge Base](guides/Knowledge%20Base.md) guide.
+
+---
+
+### When should I use a decision model instead of a language model?
+
+Whenever a step only *decides*: routing, classification, guards, grading. A decision model answers typed questions (yes/no, one option out of a list, a score) with calibrated probabilities. Its answer is always one of your options, and it is much faster and cheaper than a language model.
+
+Pass it through the `decision_model` argument of `Generator`, `Decision`, `Branch`, `MultiDecision`, `SelfCritique` or `RubricsAsJudge`, and keep the language model for the steps that have to write.
+
+A decision model also knows how sure it is: set `min_confidence` (or `threshold` with a `MultiDecision`) and a decision is skipped rather than guessed. These thresholds are hyperparameters, so you do not have to pick them by hand: search for them with the [KerasTuner tuners](guides/Hyperparameter%20Search.md), like any other hyperparameter. See the [Decision Models](guides/Decision%20Models.md) guide.
+
+---
+
+### Can the optimizer train something other than prompts?
+
+Yes. A trainable variable is a JSON object with a schema, not a string. Instructions and few-shot examples are the built-in ones, but a custom module can declare any structured state as trainable (a plan, a set of rules, a piece of code), and the optimizer keeps its structure valid with constrained structured output. See the [Trainable Variables](guides/Trainable%20Variables.md) guide.
+
+---
+
+### How do I keep the cost of a training run under control?
+
+Add the `BudgetStopping` callback to `fit()`, `evaluate()` or `predict()`: it tracks what the run has spent, in dollars and/or tokens (inference, rewards and optimizer calls included), and stops as soon as the budget is reached. `EarlyStopping` stops when the reward no longer improves, and `BackupAndRestore` lets you resume an interrupted run. See the [Callbacks](guides/Callbacks.md) guide.
+
+---
+
+### Can my coding agent write Synalinks code?
+
+Yes. Install the [Synalinks skills](https://github.com/SynaLinks/synalinks-skills) in Claude Code, Codex, OpenCode, Cursor, Copilot or any other agent: they teach it the framework conventions so it writes idiomatic Synalinks code instead of mixing Keras, LangChain and DSPy syntax. `uvx synalinks init` scaffolds a project to start from.
 
 ---
 
@@ -88,7 +152,7 @@ You can then load the variables into a program *with the same architecture*:
 
 ### How to do hyperparameter tuning with Synalinks?
 
-Synalinks is compatible with [KerasTuner](https://keras.io/keras_tuner/) which allows you to find hyperparameters. See the [Hyperparameter Search](guides/Hyperparameter%20Search.md) guide for a step-by-step walkthrough.
+Synalinks is compatible with [KerasTuner](https://keras.io/keras_tuner/) which allows you to find hyperparameters: the temperature or reasoning effort of a language model, the architecture of a program, or the confidence thresholds of a [decision model](guides/Decision%20Models.md). See the [Hyperparameter Search](guides/Hyperparameter%20Search.md) guide for a step-by-step walkthrough.
 
 ---
 
