@@ -2011,8 +2011,9 @@ class HybridKeywordsTest(testing.TestCase):
         adapter = self._adapter(
             # The vector text "nope" has no lexical match anywhere
             # (BM25 score 0), so any FTS contribution must come from
-            # the separate keywords arg.
-            lookup={"nope": [0.0, 0.0, 0.0]},
+            # the separate keywords arg. Its vector is orthogonal to
+            # every stored one (Relate rejects a zero vector).
+            lookup={"nope": [0.0, 0.0, 1.0]},
         )
         await adapter.update_entities(
             [
@@ -2063,7 +2064,8 @@ class HybridKeywordsTest(testing.TestCase):
             )
 
     async def test_relation_hybrid_forwards_keywords(self):
-        adapter = self._adapter(lookup={"nope": [0.0, 0.0, 0.0]})
+        # Orthogonal to Alice and Paris (Relate rejects a zero vector).
+        adapter = self._adapter(lookup={"nope": [0.0, 1.0, 0.0]})
         await adapter.update_entities(
             [
                 Person(label="Person", name="Alice", embedding=[1.0, 0.0, 0.0]),
@@ -2090,7 +2092,8 @@ class HybridKeywordsTest(testing.TestCase):
     async def test_path_hybrid_uses_per_side_keywords(self):
         """``subj_keywords`` and ``obj_keywords`` drive the BM25
         branches independently on each endpoint."""
-        adapter = self._adapter(lookup={"nope": [0.0, 0.0, 0.0]})
+        # Orthogonal to Alice and Paris (Relate rejects a zero vector).
+        adapter = self._adapter(lookup={"nope": [0.0, 1.0, 0.0]})
         await adapter.update_entities(
             [
                 Person(label="Person", name="Alice", embedding=[1.0, 0.0, 0.0]),
@@ -2899,10 +2902,9 @@ class LocalGraphSearchTest(testing.TestCase):
         )
 
     async def test_local_graph_search_threshold_filters_distant_seeds(self):
-        # A query text the stub doesn't know maps to [0,0,0], which is
-        # far from every stored vector; a tight threshold drops it so
-        # nothing seeds the expansion.
-        adapter = self._adapter(_StubEmbeddingModel({}))
+        # The query vector points away from every stored vector; a tight
+        # threshold drops them all so nothing seeds the expansion.
+        adapter = self._adapter(_StubEmbeddingModel({"unknown": [-1.0, -1.0, -1.0]}))
         await self._seed(adapter)
         kg = await adapter.local_graph_search(
             "unknown", label="Person", max_hops=1, k=3, threshold=0.1

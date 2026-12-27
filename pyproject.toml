@@ -10,6 +10,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Programming Language :: Python :: 3 :: Only",
   "Operating System :: Unix",
   "Operating System :: MacOS",
@@ -30,10 +31,9 @@ dependencies = [
   "inquirer",
   "jinja2",
   "jsonschema",
-  # <0.20: the 0.20 macOS ALGO extension (PageRank, community detection)
-  # links libnetworkit/libarrow/libomp by rpaths to ladybug's build machine
-  # and does not ship them, so `LOAD algo` fails on every Mac.
-  "ladybug>=0.19.1,<0.20",
+  # >=0.24.1: ladybug's server no longer serves the 0.19 extensions (404), so
+  # an older ladybug cannot install vector, fts or algo at all.
+  "ladybug>=0.24.1",
   # E2B's chart extraction for the sandbox's Result.chart (MIT).
   "e2b-charts>=1.0.0",
   "lancedb[pylance]>=0.30.2",
