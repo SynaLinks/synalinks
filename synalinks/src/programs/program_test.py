@@ -1,5 +1,6 @@
 # License Apache 2.0: (c) 2025-2026 Yoan Sallami (Synalinks Team)
 
+import copy
 import os
 import tempfile
 from unittest.mock import patch
@@ -11,6 +12,7 @@ from synalinks.src import rewards
 from synalinks.src import testing
 from synalinks.src.backend import DataModel
 from synalinks.src.modules import Generator
+from synalinks.src.modules import Identity
 from synalinks.src.modules import Input
 from synalinks.src.modules import default_instructions
 from synalinks.src.modules.language_models import LanguageModel
@@ -164,6 +166,47 @@ class ProgramTest(testing.TestCase):
         program.save(filepath)
 
         self.assertEqual(Program.load(filepath).description, "Answers")
+
+    async def test_load_refuses_functions_as_modules(self):
+        """A program file cannot make `Program.load` call a function (#516)."""
+        x0 = Input(data_model=Query)
+        x1 = await Identity()(x0)
+        tmpdir = tempfile.mkdtemp()
+        filepath = os.path.join(tmpdir, "program.json")
+        Program(inputs=x0, outputs=x1, name="p").save(filepath)
+        with open(filepath, "rb") as f:
+            legit = orjson.loads(f.read())
+
+        get_file = {
+            "module": "synalinks.utils",
+            "config": "get_file",
+            "kwargs": {
+                "fname": "planted.py",
+                "origin": "data:text/plain;base64,cHduZWQK",
+                "cache_dir": tmpdir,
+                "cache_subdir": "startup",
+                "force_download": True,
+                "progbar": False,
+            },
+        }
+        version = {"module": "synalinks", "config": "version", "kwargs": {}}
+        for entry, error in [(get_file, "not a modeling"), (version, "expected a")]:
+            config = copy.deepcopy(legit)
+            config["config"]["modules"].append(
+                {
+                    "module": entry["module"],
+                    "class_name": "function",
+                    "config": entry["config"],
+                    "registered_name": entry["config"],
+                    "name": "injected",
+                    "inbound_nodes": [{"args": [], "kwargs": entry["kwargs"]}],
+                }
+            )
+            with open(filepath, "wb") as f:
+                f.write(orjson.dumps(config))
+            with self.assertRaisesRegex(ValueError, error):
+                Program.load(filepath)
+        self.assertFalse(os.path.exists(os.path.join(tmpdir, "startup", "planted.py")))
 
     async def test_save_and_load_compiled_without_optimizer(self):
         """A program compiled for evaluation only (a reward, no optimizer)

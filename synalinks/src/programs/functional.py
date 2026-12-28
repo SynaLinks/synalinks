@@ -17,6 +17,7 @@ from synalinks.src.ops.function import _build_map
 from synalinks.src.ops.function import make_node_key
 from synalinks.src.ops.node import Node
 from synalinks.src.ops.node import SynalinksHistory
+from synalinks.src.ops.operation import Operation
 from synalinks.src.programs.program import Program
 from synalinks.src.saving.serialization_lib import deserialize_synalinks_object
 from synalinks.src.saving.serialization_lib import serialize_synalinks_object
@@ -340,6 +341,11 @@ def functional_from_config(cls, config, custom_objects=None):
 
         # Instantiate module.
         module = deserialize_synalinks_object(module_data, custom_objects=custom_objects)
+        if not isinstance(module, Operation):
+            raise ValueError(
+                "Unexpected object from deserialization, expected a module or "
+                f"operation, got a {type(module)} for '{module_name}'"
+            )
         created_modules[module_name] = module
 
         # Gather module inputs.
