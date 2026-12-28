@@ -2174,6 +2174,8 @@ class KnowledgeBase(SynalinksSaveable):
                 serialization_lib.deserialize_synalinks_object(item) for item in items
             ]
 
+        # A construction-time action, never state: a loaded file must not wipe data.
+        config.pop("wipe_on_start", None)
         data_models = _deserialize(config.pop("data_models", []))
         entity_models = _deserialize(config.pop("entity_models", []))
         relation_models = _deserialize(config.pop("relation_models", []))
