@@ -254,19 +254,6 @@ class DecisionModelTest(testing.TestCase):
         self.assertIsNone(result)
         self.assertEqual(payloads, [])
 
-    async def test_file_cache(self):
-        decision_model = DecisionModel(
-            model="typesafe/jev-latest", cache_dir=self.get_temp_dir()
-        )
-        payloads = mock_decision_model(decision_model, ANSWERS)
-
-        first = await decision_model(ticket("Hi"), schema=Billing.get_schema())
-        second = await decision_model(ticket("Hi"), schema=Billing.get_schema())
-
-        self.assertEqual(len(payloads), 1)
-        self.assertEqual(first.get_json(), second.get_json())
-        self.assertEqual(decision_model.cumulated_cache_hits, 1)
-
     async def test_symbolic_call_has_output_schema(self):
         decision_model = DecisionModel(model="typesafe/jev-latest")
         x0 = synalinks.Input(data_model=ChatMessages)
@@ -764,6 +751,13 @@ class DecisionModelTest(testing.TestCase):
         finally:
             with patch.object(config, "_persist_config"):
                 config.set_default_decision_model(None)
+
+    def test_from_config_drops_legacy_cache_dir(self):
+        model = DecisionModel.from_config(
+            {"model": "typesafe/jev-latest", "cache_dir": "/tmp/x"}
+        )
+        self.assertNotIn("cache_dir", model.get_config())
+        self.assertNotIn("cache_dir", getattr(model, "default_kwargs", {}))
 
 
 class DefaultDecisionModelTest(testing.TestCase):

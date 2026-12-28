@@ -25,7 +25,6 @@ from synalinks.src.modules.language_models.language_model import _message_to_wir
 from synalinks.src.modules.module import Module
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils import model_catalog
-from synalinks.src.utils.file_cache import FileCache
 from synalinks.src.utils.retry_utils import rate_limit_aware_wait
 
 QUESTION_TYPES = ("noul", "choice", "score")
@@ -516,8 +515,7 @@ def current_call_usage():
     Returns:
         (dict): `input_tokens`, `output_tokens`, `total_tokens`, `cost`,
             `elapsed_s`, the `model` that answered and its raw `answers` (with
-            probabilities and confidence) for an API call; `cache_hit` when
-            the answers came from the cache; `error` (and `fallback` when a
+            probabilities and confidence) for an API call; `error` (and `fallback` when a
             fallback answered) when every attempt failed. `None` before the
             call.
     """
@@ -539,7 +537,6 @@ _COUNTER_SUFFIXES = (
     "cost",
     "failed_calls",
     "fallback_activations",
-    "cache_hits",
 )
 
 
@@ -812,10 +809,6 @@ class DecisionModel(Module):
             rate-limit `Retry-After` header is honored (default to 60).
         fallback (DecisionModel): Optional. The decision model to fallback to
             if anything is wrong.
-        cache_dir (str): Optional. Directory for a persistent on-disk cache.
-            When set, every successful response is saved as a JSON file keyed
-            by the full request (model, state and questions), and identical
-            requests are answered from disk. (Default to None, disabled).
         cost_per_token (float): Optional. USD per input token, overriding the
             cost litellm computes from its price table (e.g. for a custom plan).
         name (str): Optional. The name of the module.
@@ -832,7 +825,6 @@ class DecisionModel(Module):
         retry=5,
         retry_max_wait=60,
         fallback=None,
-        cache_dir=None,
         cost_per_token=None,
         name=None,
         description=None,
@@ -867,8 +859,6 @@ class DecisionModel(Module):
 
             fallback = _get_dm(fallback)
         self.fallback = fallback
-        self.cache_dir = cache_dir
-        self._file_cache = FileCache(cache_dir) if cache_dir else None
         self.cost_per_token = cost_per_token
         # Test seam: a stand-in for `litellm.asystemone`.
         self._systemone = None
@@ -962,26 +952,6 @@ class DecisionModel(Module):
                 f"{self} needs a JSON state: chat messages, a data model, or a "
                 f"dict, list, string or number, got {type(state).__name__}."
             ) from e
-        cache_key = None
-        if self._file_cache is not None:
-            cache_key = self._file_cache.make_key(
-                {
-                    "model": self.model,
-                    "api_base": self.api_base,
-                    "state": state,
-                    "questions": questions,
-                }
-            )
-            if cache_key is not None:
-                cached_json = self._file_cache.get(cache_key)
-                if cached_json is not None:
-                    self._record({"cache_hits": 1})
-                    _CURRENT_CALL_USAGE.set({"cache_hit": True})
-                    return JsonDataModel(
-                        json=cached_json,
-                        schema=schema,
-                        name=f"{self.name}_response",
-                    )
         try:
             answers = await self._call_with_retry(state, questions)
         except Exception as e:
@@ -997,8 +967,6 @@ class DecisionModel(Module):
             _CURRENT_CALL_USAGE.set({"error": str(e)})
             return None
         json_outputs = outputs_from_answers(questions, plain, answers)
-        if cache_key is not None:
-            self._file_cache.set(cache_key, json_outputs)
         return JsonDataModel(
             json=json_outputs,
             schema=schema,
@@ -1258,7 +1226,6 @@ class DecisionModel(Module):
             "timeout": self.timeout,
             "retry": self.retry,
             "retry_max_wait": self.retry_max_wait,
-            "cache_dir": self.cache_dir,
             "cost_per_token": self.cost_per_token,
             "name": self.name,
             "description": self.description,
@@ -1274,6 +1241,8 @@ class DecisionModel(Module):
 
     @classmethod
     def from_config(cls, config):
+        # Saved before cache_dir was removed.
+        config.pop("cache_dir", None)
         if "fallback" in config:
             fallback = serialization_lib.deserialize_synalinks_object(
                 config.pop("fallback")

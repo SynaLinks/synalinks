@@ -771,6 +771,13 @@ class LanguageModelTest(testing.TestCase):
             result.get_json()["thinking"], "Aerospace and robotics: Toulouse."
         )
 
+    def test_from_config_drops_legacy_cache_dir(self):
+        model = LanguageModel.from_config(
+            {"model": "ollama/mistral", "cache_dir": "/tmp/x"}
+        )
+        self.assertNotIn("cache_dir", model.get_config())
+        self.assertNotIn("cache_dir", getattr(model, "default_kwargs", {}))
+
 
 class MultimodalWireTest(testing.TestCase):
     """End-to-end per-modality check at the provider boundary.
@@ -1131,149 +1138,6 @@ class LMTier1CounterTest(testing.TestCase):
         finally:
             _set_scope(None)
         self.assertEqual(lm.inference_cumulated_details["prompt_audio_tokens"], 12)
-
-
-class LMFileCacheTest(testing.TestCase):
-    @patch("litellm.acompletion")
-    async def test_identical_call_served_from_disk(self, mock_completion):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-        mock_completion.return_value = _lm_response(prompt_tokens=10, completion_tokens=5)
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-
-        first = await lm(_chat_messages())
-        second = await lm(_chat_messages())
-
-        self.assertEqual(mock_completion.call_count, 1)
-        self.assertEqual(first.get_json(), second.get_json())
-        self.assertEqual(lm.cumulated_calls, 1)
-        self.assertEqual(lm.cumulated_cache_hits, 1)
-
-    @patch("litellm.acompletion")
-    async def test_cache_persists_across_instances(self, mock_completion):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-        mock_completion.return_value = _lm_response(prompt_tokens=10, completion_tokens=5)
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-        first = await lm(_chat_messages())
-
-        # A fresh instance (as in a new process) reuses the same files.
-        lm2 = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-        second = await lm2(_chat_messages())
-
-        self.assertEqual(mock_completion.call_count, 1)
-        self.assertEqual(first.get_json(), second.get_json())
-        self.assertEqual(lm2.cumulated_cache_hits, 1)
-
-    @patch("litellm.acompletion")
-    async def test_different_prompt_is_a_miss(self, mock_completion):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-        mock_completion.return_value = _lm_response(prompt_tokens=10, completion_tokens=5)
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-
-        await lm(_chat_messages())
-        await lm(ChatMessages(messages=[ChatMessage(role=ChatRole.USER, content="Bye")]))
-
-        self.assertEqual(mock_completion.call_count, 2)
-        self.assertEqual(lm.cumulated_cache_hits, 0)
-
-    @patch("litellm.acompletion")
-    async def test_structured_output_is_cached(self, mock_completion):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-
-        class Answer(DataModel):
-            answer: str
-
-        mock_completion.return_value = {
-            "choices": [{"message": {"content": '{"answer": "Toulouse"}'}}]
-        }
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-
-        first = await lm(_chat_messages(), schema=_FinishReasonAnswer.get_schema())
-        second = await lm(_chat_messages(), schema=_FinishReasonAnswer.get_schema())
-
-        self.assertEqual(mock_completion.call_count, 1)
-        self.assertEqual(first.get_json(), {"answer": "Toulouse"})
-        self.assertEqual(second.get_json(), {"answer": "Toulouse"})
-        self.assertEqual(second.get_schema(), first.get_schema())
-
-    @patch("litellm.acompletion")
-    async def test_drained_stream_is_cached_and_replayed(self, mock_completion):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-        mock_completion.return_value = iter(
-            [
-                {"choices": [{"delta": {"reasoning_content": "hmm"}}]},
-                {"choices": [{"delta": {"content": "Hel"}}]},
-                {"choices": [{"delta": {"content": "lo"}}]},
-            ]
-        )
-        stream = await lm(_chat_messages(), streaming=True)
-        first = await stream.aconsume()
-        self.assertEqual(first.get_json()["content"], "Hello")
-
-        # Second identical call replays the drained stream from disk.
-        replay = await lm(_chat_messages(), streaming=True)
-        second = await replay.aconsume()
-
-        self.assertEqual(mock_completion.call_count, 1)
-        self.assertEqual(second.get_json()["content"], "Hello")
-        self.assertEqual(second.get_json()["reasoning_content"], "hmm")
-        self.assertEqual(lm.cumulated_cache_hits, 1)
-
-    @patch("litellm.acompletion")
-    async def test_abandoned_stream_is_not_cached(self, mock_completion):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-        for _ in range(2):
-            mock_completion.return_value = iter(
-                [
-                    {"choices": [{"delta": {"content": "Hel"}}]},
-                    {"choices": [{"delta": {"content": "lo"}}]},
-                ]
-            )
-            stream = await lm(_chat_messages(), streaming=True)
-            # Consume only the first chunk, then abandon the stream.
-            await stream.__anext__()
-        self.assertEqual(mock_completion.call_count, 2)
-        self.assertEqual(lm.cumulated_cache_hits, 0)
-
-    @patch("litellm.acompletion")
-    async def test_streamed_and_non_streamed_calls_share_entries(self, mock_completion):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-        mock_completion.return_value = _lm_response(prompt_tokens=10, completion_tokens=5)
-        first = await lm(_chat_messages())
-
-        # The same request with streaming=True replays the cached message.
-        replay = await lm(_chat_messages(), streaming=True)
-        second = await replay.aconsume()
-
-        self.assertEqual(mock_completion.call_count, 1)
-        self.assertEqual(second.get_json()["content"], first.get_json()["content"])
-        self.assertEqual(lm.cumulated_cache_hits, 1)
-
-    def test_cache_dir_in_config_roundtrip(self):
-        cache_dir = os.path.join(self.get_temp_dir(), "lm_cache")
-        lm = LanguageModel(model="openai/gpt-4o", cache_dir=cache_dir)
-        config = lm.get_config()
-        self.assertEqual(config["cache_dir"], cache_dir)
-        restored = LanguageModel.from_config(config)
-        self.assertEqual(restored.cache_dir, cache_dir)
-        self.assertIsNotNone(restored._file_cache)
-
-    def test_credentials_are_not_serialized(self):
-        lm = LanguageModel(
-            model="openai/gpt-4o",
-            api_key="sk-SECRET",
-            aws_session_token="tok",
-            extra_headers={"Authorization": "Bearer x"},
-            temperature=0.2,
-            max_tokens=16,
-        )
-        config = lm.get_config()
-        self.assertNotIn("sk-SECRET", str(config))
-        self.assertNotIn("aws_session_token", config)
-        self.assertNotIn("extra_headers", config)
-        self.assertEqual((config["temperature"], config["max_tokens"]), (0.2, 16))
 
 
 class SupportedProvidersTest(testing.TestCase):

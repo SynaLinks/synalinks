@@ -169,13 +169,11 @@ class Recorder(Hook):
     - `duration`: The call duration in seconds.
     - `usage`: The token usage of the call (`prompt_tokens`,
         `completion_tokens`, `total_tokens`, `cached_tokens`,
-        `cache_creation_tokens`, `reasoning_tokens`). All zeros on a cache
-        hit; `None` if the call failed, was streamed, or was answered by
-        the fallback (whose own record carries the usage).
+        `cache_creation_tokens`, `reasoning_tokens`). `None` if the call
+        failed, was streamed, or was answered by the fallback (whose own
+        record carries the usage).
     - `cost`: The cost of the call in USD as reported by the provider
-        (`0.0` for local models and cache hits, `None` when `usage` is).
-    - `cache_hit`: `True` when the response came from the LM's file cache
-        (only present then).
+        (`0.0` for local models, `None` when `usage` is).
     - `fallback`: `True` when every attempt failed and the LM's fallback
         answered (only present then).
     - `inputs_hash`: The SHA-256 hex digest of the input messages (with
@@ -375,14 +373,11 @@ class Recorder(Hook):
         )
 
         # The per-call usage of this task, not the LM's `last_call_*` counters,
-        # which keep the previous call's values on cache hits and fallbacks.
+        # which keep the previous call's values on fallbacks.
         call_usage = current_call_usage() or {}
         usage = None
         cost = None
-        if call_usage.get("cache_hit"):
-            usage = dict.fromkeys(self._USAGE_KEYS.values(), 0)
-            cost = 0.0
-        elif not exception and "error" not in call_usage and call_usage:
+        if not exception and "error" not in call_usage and call_usage:
             usage = {
                 record_key: call_usage.get(usage_key) or 0
                 for usage_key, record_key in self._USAGE_KEYS.items()
@@ -425,8 +420,6 @@ class Recorder(Hook):
             "usage": usage,
             "cost": cost,
         }
-        if call_usage.get("cache_hit"):
-            metadata["cache_hit"] = True
         if call_usage.get("fallback"):
             metadata["fallback"] = True
         metadata.update(

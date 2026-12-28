@@ -989,9 +989,7 @@ class OAuthLanguageModel(LanguageModel):
         fallback (LanguageModel): The language model to use if every
             attempt failed (Optional).
         caching (bool): Unused, accepted for compatibility with
-            `LanguageModel`. Use `cache_dir` instead.
-        cache_dir (str): The directory of the persistent response cache
-            (Optional).
+            `LanguageModel`.
         name (str): The name of the language model (Optional).
         description (str): The description of the language model (Optional).
         hooks (list): The hooks of the language model (Optional).

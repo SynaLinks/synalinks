@@ -425,26 +425,6 @@ class RecorderTest(testing.TestCase):
         self.assertEqual(self._read(base_dir, "primary", "failed.jsonl"), [])
 
     @patch("litellm.acompletion")
-    async def test_cache_hit_reports_zero_usage(self, mock_completion):
-        mock_completion.return_value = _response("cached", usage=(42, 17))
-        base_dir = os.path.join(self.get_temp_dir(), ".synalinks")
-        language_model = LanguageModel(
-            model="ollama/mistral",
-            name="cached_lm",
-            cache_dir=os.path.join(self.get_temp_dir(), "cache"),
-            hooks=[Recorder(base_dir=base_dir)],
-        )
-        await self._call_twice(language_model)
-
-        self.assertEqual(mock_completion.call_count, 1)
-        first, second = self._read(base_dir, "cached_lm", "metadata.jsonl")
-        self.assertEqual(first["usage"]["total_tokens"], 59)
-        self.assertNotIn("cache_hit", first)
-        self.assertTrue(second["cache_hit"])
-        self.assertEqual(set(second["usage"].values()), {0})
-        self.assertEqual(second["cost"], 0.0)
-
-    @patch("litellm.acompletion")
     async def test_failed_call_without_fallback_records_exception(self, mock_completion):
         mock_completion.side_effect = [
             _response("first", usage=(42, 17)),
