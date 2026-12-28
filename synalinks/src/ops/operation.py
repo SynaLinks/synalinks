@@ -12,12 +12,13 @@ from synalinks.src import tree
 from synalinks.src.api_export import synalinks_export
 from synalinks.src.backend.common.symbolic_data_model import any_symbolic_data_models
 from synalinks.src.ops.node import Node
+from synalinks.src.saving.synalinks_saveable import SynalinksSaveable
 from synalinks.src.utils import python_utils
 from synalinks.src.utils.naming import auto_name
 
 
 @synalinks_export("synalinks.Operation")
-class Operation:
+class Operation(SynalinksSaveable):
     def __init__(self, name=None, description=None):
         if name is None:
             name = auto_name(self.__class__.__name__)

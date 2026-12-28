@@ -12,6 +12,7 @@ from synalinks.src import backend
 from synalinks.src.api_export import synalinks_export
 from synalinks.src.backend.common import global_state
 from synalinks.src.saving import object_registration
+from synalinks.src.saving.synalinks_saveable import SynalinksSaveable
 from synalinks.src.utils import python_utils
 
 PLAIN_TYPES = (str, int, float, bool)
@@ -22,6 +23,48 @@ BUILTIN_MODULES = (
     "rewards",
     "metrics",
     "optimizers",
+)
+
+# Exported APIs that touch files, global state or loading: never resolved from a config.
+NON_MODELING_NAMESPACES = (
+    "synalinks.config.",
+    "synalinks.datasets.",
+    "synalinks.saving.",
+    "synalinks.tuners.",
+    "synalinks.utils.",
+)
+NON_MODELING_APIS = frozenset(
+    {
+        "synalinks.backend.allow_media_root",
+        "synalinks.decision_models.deserialize",
+        "synalinks.decision_models.get",
+        "synalinks.decision_models.serialize",
+        "synalinks.disable_keras_backend",
+        "synalinks.embedding_models.deserialize",
+        "synalinks.embedding_models.get",
+        "synalinks.embedding_models.serialize",
+        "synalinks.initializers.deserialize",
+        "synalinks.initializers.get",
+        "synalinks.initializers.serialize",
+        "synalinks.knowledge_bases.deserialize",
+        "synalinks.knowledge_bases.get",
+        "synalinks.knowledge_bases.serialize",
+        "synalinks.language_models.deserialize",
+        "synalinks.language_models.get",
+        "synalinks.language_models.serialize",
+        "synalinks.metrics.deserialize",
+        "synalinks.metrics.get",
+        "synalinks.metrics.serialize",
+        "synalinks.modules.deserialize",
+        "synalinks.modules.serialize",
+        "synalinks.optimizers.deserialize",
+        "synalinks.optimizers.get",
+        "synalinks.optimizers.serialize",
+        "synalinks.programs.program_from_json",
+        "synalinks.rewards.deserialize",
+        "synalinks.rewards.get",
+        "synalinks.rewards.serialize",
+    }
 )
 
 
@@ -602,6 +645,16 @@ def deserialize_synalinks_object(config, custom_objects=None, safe_mode=True, **
     return instance
 
 
+def _check_modeling_api(api_name):
+    if api_name in NON_MODELING_APIS or api_name.startswith(NON_MODELING_NAMESPACES):
+        raise ValueError(
+            f"Cannot deserialize `{api_name}` because it is not a modeling "
+            "function. Non-modeling APIs are disallowed during deserialization "
+            "for security. Program configurations should only contain modules, "
+            "operations, rewards, metrics, optimizers or registered custom objects."
+        )
+
+
 def _retrieve_class_or_fn(
     name,
     registered_name,
@@ -631,6 +684,7 @@ def _retrieve_class_or_fn(
         # (e.g. experimental symbols).
         if module == "synalinks" or module.startswith("synalinks."):
             api_name = module + "." + name
+            _check_modeling_api(api_name)
 
             obj = api_export.get_symbol_from_name(api_name)
             if obj is not None:
@@ -642,8 +696,10 @@ def _retrieve_class_or_fn(
         # the corresponding function from the identifying string.
         if obj_type == "function" and module == "builtins":
             for mod in BUILTIN_MODULES:
-                obj = api_export.get_symbol_from_name("synalinks." + mod + "." + name)
+                api_name = "synalinks." + mod + "." + name
+                obj = api_export.get_symbol_from_name(api_name)
                 if obj is not None:
+                    _check_modeling_api(api_name)
                     return obj
 
         # Otherwise, attempt to retrieve the class object given the `module`
@@ -673,6 +729,14 @@ def _retrieve_class_or_fn(
             obj = vars(mod).get(registered_name, None)
 
         if obj is not None:
+            if safe_mode and not (
+                isinstance(obj, type) and issubclass(obj, SynalinksSaveable)
+            ):
+                raise ValueError(
+                    f"Could not deserialize '{module}.{name}' because it is not "
+                    "a SynalinksSaveable subclass. In `safe_mode`, only exported "
+                    "or registered functions can be loaded."
+                )
             return obj
 
     raise TypeError(
