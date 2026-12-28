@@ -783,26 +783,6 @@ class OAuthLanguageModelTest(testing.TestCase):
         for call in recorder.calls:
             self.assertNotIn("catalog", call)
 
-    async def test_file_cache_hit_skips_the_cli(self):
-        recorder = Recorder(stdout=_events("cached answer"))
-        lm = OAuthLanguageModel(model="codex/gpt-6.1-sol", cache_dir=self.get_temp_dir())
-        with patch(_RUN, recorder):
-            first = await lm(_messages())
-            second = await lm(_messages())
-        self.assertEqual(first.get_json(), second.get_json())
-        self.assertEqual(len(recorder.calls), 1)
-        self.assertEqual(lm.cumulated_cache_hits, 1)
-
-    async def test_file_cache_is_keyed_by_reasoning_effort(self):
-        recorder = Recorder(stdout=_events("answer"))
-        lm = OAuthLanguageModel(model="codex/gpt-6.1-sol", cache_dir=self.get_temp_dir())
-        with patch(_RUN, recorder):
-            await lm(_messages(), reasoning_effort="low")
-            await lm(_messages(), reasoning_effort="high")
-            await lm(_messages(), reasoning_effort="low")
-        self.assertEqual(len(recorder.calls), 2)
-        self.assertEqual(lm.cumulated_cache_hits, 1)
-
     async def test_ignored_parameters_are_reported_once(self):
         recorder = Recorder(stdout=_events("ok"))
         lm = OAuthLanguageModel(model="codex/gpt-6.1-sol")

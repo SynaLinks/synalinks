@@ -29,7 +29,6 @@ from synalinks.src.modules.core.tool import Tool
 from synalinks.src.modules.module import Module
 from synalinks.src.saving import serialization_lib
 from synalinks.src.utils import model_catalog
-from synalinks.src.utils.file_cache import FileCache
 from synalinks.src.utils.nlp_utils import shorten_text
 from synalinks.src.utils.retry_utils import rate_limit_aware_wait
 from synalinks.src.utils.retry_utils import refused
@@ -174,8 +173,7 @@ def current_call_usage():
     """Return the usage of the `LanguageModel` call that just ran in this task.
 
     `None` before any call and for streamed calls (usage is only known once
-    the stream is consumed), `{"cache_hit": True}` when the response came from
-    the file cache, otherwise a dict with `input_tokens`, `output_tokens`,
+    the stream is consumed), otherwise a dict with `input_tokens`, `output_tokens`,
     `total_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens`,
     `reasoning_tokens`, `cost` (`None` when the provider reports none),
     `elapsed_s` and `finish_reason`. When every attempt failed, `error` (and
@@ -262,10 +260,9 @@ def tool_to_wire(tool):
 
 
 def _cached_message_to_chunks(json_instance):
-    """Turn a cached assistant ChatMessage back into wire-shaped stream
-    chunks, so a `cache_dir` hit on a `streaming=True` call can be replayed
-    through a `StreamingIterator` (as a single chunk carrying the full
-    content and reasoning)."""
+    """Turn an assistant ChatMessage back into wire-shaped stream chunks, so it
+    can be replayed through a `StreamingIterator` (as a single chunk carrying
+    the full content and reasoning)."""
     delta = {}
     if json_instance.get("reasoning_content"):
         delta["reasoning_content"] = json_instance["reasoning_content"]
@@ -717,15 +714,6 @@ class LanguageModel(Module):
         fallback (LanguageModel): Optional. The language model to fallback
             if anything is wrong.
         caching (bool): Optional. Enable caching of LM calls (Default to False).
-        cache_dir (str): Optional. Directory for a persistent on-disk response
-            cache. When set, every successful response is saved as a JSON
-            file keyed by the full request (model, messages, schema and
-            generation parameters), and identical requests are answered from
-            disk without calling the provider, including across runs and
-            processes. Streamed responses are cached once the stream is fully
-            consumed (an abandoned stream is not cached) and a cache hit on a
-            streaming call is replayed as a stream. (Default to None,
-            disabled).
         supports_reasoning (bool): Optional. Whether the model returns a native
             reasoning trace: a reasoning effort is then forwarded and the
             trace fills `thinking`. Never detected: set it for a reasoning
@@ -755,7 +743,6 @@ class LanguageModel(Module):
         retry_max_wait=60,
         fallback=None,
         caching=False,
-        cache_dir=None,
         supports_reasoning=None,
         supports_vision=None,
         supports_audio=None,
@@ -821,8 +808,6 @@ class LanguageModel(Module):
         self.retry = retry
         self.retry_max_wait = retry_max_wait
         self.caching = caching
-        self.cache_dir = cache_dir
-        self._file_cache = FileCache(cache_dir) if cache_dir else None
         self._supports_reasoning = supports_reasoning
         self._supports_vision = supports_vision
         self._supports_audio = supports_audio
@@ -860,9 +845,6 @@ class LanguageModel(Module):
         # these are tracked separately so error rate is observable.
         self.cumulated_failed_calls = 0
         self.cumulated_fallback_activations = 0
-        # Number of calls answered from the on-disk `cache_dir` cache
-        # (no provider request, no token counters bumped).
-        self.cumulated_cache_hits = 0
         self.cumulated_details = {}
         self.last_call_prompt_tokens = 0
         self.last_call_completion_tokens = 0
@@ -895,7 +877,6 @@ class LanguageModel(Module):
             setattr(self, f"{_phase}_cumulated_reasoning_tokens", 0)
             setattr(self, f"{_phase}_cumulated_failed_calls", 0)
             setattr(self, f"{_phase}_cumulated_fallback_activations", 0)
-            setattr(self, f"{_phase}_cumulated_cache_hits", 0)
             setattr(self, f"{_phase}_cumulated_streaming_calls", 0)
             setattr(self, f"{_phase}_cumulated_streaming_ttft_s", 0.0)
             setattr(self, f"{_phase}_cumulated_streaming_ttlt_s", 0.0)
@@ -973,58 +954,14 @@ class LanguageModel(Module):
             resolve_media=True,
         )
         formatted_messages, schema, schema_had_thinking, streaming, kwargs = prepared
-        # Persistent on-disk cache: keyed by the fully-formatted request
-        # (model, wire messages, schema and final kwargs), so any change to
-        # prompts, tools or generation parameters yields a different entry.
-        # The `stream` flag is excluded from the key: a streamed call stores
-        # the same assistant ChatMessage a non-streamed schema-less call does
-        # (streaming forces schema=None), so both share one entry; a hit is
-        # replayed as a single-chunk stream when `streaming=True`.
-        cache_key = None
-        if self._file_cache is not None:
-            cache_key = self._file_cache.make_key(
-                {
-                    "model": self.model,
-                    "messages": formatted_messages,
-                    "schema": schema,
-                    "kwargs": {
-                        k: v
-                        for k, v in kwargs.items()
-                        if k not in ("stream", "stream_options")
-                    },
-                }
-            )
-            if cache_key is not None:
-                cached_json = self._file_cache.get(cache_key)
-                if cached_json is not None:
-                    self._record_event("cache_hits")
-                    _CURRENT_CALL_USAGE.set({"cache_hit": True})
-                    if streaming:
-                        return StreamingIterator(_cached_message_to_chunks(cached_json))
-                    return JsonDataModel(
-                        json=cached_json,
-                        schema=schema if schema else ChatMessage.get_schema(),
-                        name=f"{self.name}_response",
-                    )
         try:
-            response = await self._call_with_retry(
+            return await self._call_with_retry(
                 formatted_messages,
                 schema,
                 streaming,
                 schema_had_thinking,
                 **kwargs,
             )
-            if cache_key is not None and response is not None:
-                if streaming:
-                    # Cache once the caller drains the stream; an abandoned
-                    # stream is incomplete and is not cached.
-                    file_cache = self._file_cache
-                    response._on_complete = lambda json_instance: file_cache.set(
-                        cache_key, json_instance
-                    )
-                else:
-                    self._file_cache.set(cache_key, response.get_json())
-            return response
         except Exception as e:
             warnings.warn(f"All retries failed for {self}: {e}")
             self._record_event("failed_calls")
@@ -1978,7 +1915,6 @@ class LanguageModel(Module):
             "retry": self.retry,
             "retry_max_wait": self.retry_max_wait,
             "caching": self.caching,
-            "cache_dir": self.cache_dir,
             "supports_reasoning": self._supports_reasoning,
             "supports_vision": self._supports_vision,
             "supports_audio": self._supports_audio,
@@ -2002,6 +1938,8 @@ class LanguageModel(Module):
 
     @classmethod
     def from_config(cls, config):
+        # Saved before cache_dir was removed.
+        config.pop("cache_dir", None)
         if "fallback" in config:
             fallback = serialization_lib.deserialize_synalinks_object(
                 config.pop("fallback")
@@ -2061,33 +1999,12 @@ class StreamingIterator:
         self._first_token_time = None
         self._last_token_time = None
         self._recorded = False
-        # Accumulates every yielded token so the full assistant message can
-        # be handed to `_on_complete` (the on-disk cache writer) once the
-        # stream is drained. An abandoned stream never fires the callback.
-        self._content_parts = []
-        self._reasoning_parts = []
-        self._on_complete = None
         # The final usage chunk (`stream_options.include_usage`).
         self._usage = None
         self._cost = None
 
     def __aiter__(self):
         return self
-
-    def _fire_on_complete(self):
-        """Hand the fully-accumulated assistant message to `_on_complete`
-        (at most once, and only when the stream actually yielded tokens)."""
-        callback = self._on_complete
-        if callback is None or not (self._content_parts or self._reasoning_parts):
-            return
-        self._on_complete = None
-        json_instance = {
-            "role": ChatRole.ASSISTANT,
-            "content": "".join(self._content_parts),
-        }
-        if self._reasoning_parts:
-            json_instance["reasoning_content"] = "".join(self._reasoning_parts)
-        callback(json_instance)
 
     def _record_latencies(self):
         """Accumulate time-to-first / time-to-last token onto the LM counters.
@@ -2148,7 +2065,6 @@ class StreamingIterator:
                     chunk = next(self._iterator)
             except (StopAsyncIteration, StopIteration):
                 self._record_latencies()
-                self._fire_on_complete()
                 raise StopAsyncIteration
             usage = _safe_get(chunk, "usage")
             if usage:
@@ -2168,10 +2084,8 @@ class StreamingIterator:
                 out = {"role": ChatRole.ASSISTANT}
                 if thinking:
                     out["reasoning_content"] = thinking
-                    self._reasoning_parts.append(thinking)
                 if content:
                     out["content"] = content
-                    self._content_parts.append(content)
                 return out
 
     async def aconsume(self, name=None):

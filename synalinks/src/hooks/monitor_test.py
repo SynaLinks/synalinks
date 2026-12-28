@@ -740,36 +740,6 @@ class MonitorStandardAttributesTest(testing.TestCase):
             secondary.attributes["mlflow.chat.tokenUsage"]["total_tokens"], 110
         )
 
-    @patch.dict(os.environ, {"TYPESAFE_API_KEY": "test-key"})
-    @patch("synalinks.src.hooks.monitor.mlflow")
-    async def test_decision_model_cache_hit_span(self, mock_mlflow):
-        class Billing(DataModel):
-            is_billing: bool = Field(description="Is the ticket about billing?")
-
-        spans = []
-
-        def start_span(**kwargs):
-            spans.append(_RecordingSpan())
-            return spans[-1]
-
-        mock_mlflow.start_span_no_context.side_effect = start_span
-        dm = DecisionModel(
-            model="typesafe/jev-latest",
-            cache_dir=self.get_temp_dir(),
-            hooks=[self._make_monitor()],
-        )
-        mock_decision_model(dm, {"is_billing": {"type": "noul", "noul": 0.9}})
-        messages = ChatMessages(messages=[ChatMessage(role=ChatRole.USER, content="x")])
-
-        await dm(messages, schema=Billing.get_schema())
-        await dm(messages, schema=Billing.get_schema())
-
-        self.assertEqual(dm.cumulated_cache_hits, 1)
-        self.assertEqual(len(spans), 2)
-        self.assertIn("mlflow.chat.tokenUsage", spans[0].attributes)
-        self.assertTrue(spans[1].attributes["synalinks.cache_hit"])
-        self.assertNotIn("mlflow.chat.tokenUsage", spans[1].attributes)
-
     @patch("synalinks.src.hooks.monitor.mlflow")
     @patch("litellm.acompletion")
     async def test_language_model_failure_and_fallback_spans(
