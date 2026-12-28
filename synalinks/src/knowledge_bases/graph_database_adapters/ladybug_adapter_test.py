@@ -15,6 +15,8 @@ from typing import List
 from typing import Literal
 from unittest.mock import patch
 
+import ladybug as lb
+
 from synalinks.src import testing
 from synalinks.src.backend.common.symbolic_data_model import SymbolicDataModel
 from synalinks.src.backend.pydantic.knowledge import Entity
@@ -33,6 +35,28 @@ from synalinks.src.knowledge_bases.graph_database_adapters.ladybug_adapter impor
 )
 from synalinks.src.knowledge_bases.graph_database_adapters.ladybug_adapter import (
     sanitize_properties,
+)
+
+
+def _algo_misses_its_library() -> bool:
+    """Whether ``LOAD algo`` fails for want of ``libnetworkit``, which ladybug
+    0.20+ links and does not ship (LadybugDB/ladybug#857).
+
+    Any other failure (server down, no build for this platform) is not a
+    reason to skip: the tests run, and fail.
+    """
+    con = lb.Connection(lb.Database(":memory:"))
+    try:
+        con.execute("INSTALL algo")
+        con.execute("LOAD algo")
+    except RuntimeError as e:
+        return "libnetworkit" in str(e)
+    return False
+
+
+_needs_algo = unittest.skipIf(
+    _algo_misses_its_library(),
+    "ladybug's algo extension needs libnetworkit (LadybugDB/ladybug#857)",
 )
 
 
@@ -2520,6 +2544,7 @@ class Knows(Relation):
     obj: Person
 
 
+@_needs_algo
 class CommunityDetectionTest(testing.TestCase):
     def _adapter(self):
         with patch(
@@ -2750,6 +2775,7 @@ class CommunityDetectionTest(testing.TestCase):
 # ----------------------------------------------------------------------
 
 
+@_needs_algo
 class PageRankTest(testing.TestCase):
     def _adapter(self):
         with patch(
@@ -3098,6 +3124,7 @@ class LocalGraphSearchTest(testing.TestCase):
 # ----------------------------------------------------------------------
 
 
+@_needs_algo
 class GlobalGraphSearchTest(testing.TestCase):
     def _adapter(self):
         with patch(
@@ -3256,6 +3283,7 @@ class GlobalGraphSearchTest(testing.TestCase):
             await adapter.build_communities(algorithm="louvain")
 
 
+@_needs_algo
 class CommunityGraphSearchTest(testing.TestCase):
     """Graph-shaped global search: communities rebuilt as KnowledgeGraphs."""
 

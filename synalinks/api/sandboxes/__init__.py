@@ -42,6 +42,9 @@ from synalinks.src.sandboxes.sandbox import Git as Git
 from synalinks.src.sandboxes.sandbox import GitAuthException as GitAuthException
 from synalinks.src.sandboxes.sandbox import GitUpstreamException as GitUpstreamException
 from synalinks.src.sandboxes.sandbox import (
+    GuestUnresponsiveException as GuestUnresponsiveException,
+)
+from synalinks.src.sandboxes.sandbox import (
     InvalidArgumentException as InvalidArgumentException,
 )
 from synalinks.src.sandboxes.sandbox import Logs as Logs
@@ -79,6 +82,9 @@ from synalinks.src.sandboxes.sandbox import (
 from synalinks.src.sandboxes.sandbox import ServiceBusyException as ServiceBusyException
 from synalinks.src.sandboxes.sandbox import SnapshotInfo as SnapshotInfo
 from synalinks.src.sandboxes.sandbox import TemplateException as TemplateException
+from synalinks.src.sandboxes.sandbox import (
+    TemplateNotFoundException as TemplateNotFoundException,
+)
 from synalinks.src.sandboxes.sandbox import TimeoutException as TimeoutException
 from synalinks.src.sandboxes.sandbox import VolumeException as VolumeException
 from synalinks.src.sandboxes.sandbox import (

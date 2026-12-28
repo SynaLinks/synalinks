@@ -30,6 +30,7 @@ from typing import Dict
 from typing import List
 from typing import Literal
 from typing import Optional
+from typing import Sequence
 from typing import TypedDict
 from typing import Union
 
@@ -216,15 +217,19 @@ class EntryInfo(WriteInfo):
     group: str
     modified_time: datetime
     symlink_target: Optional[str] = None
+    symlink_target_type: Optional[FileType] = None
 
 
 @synalinks_export(["synalinks.sandboxes.CommandResult", "synalinks.CommandResult"])
 @dataclass
 class CommandResult:
-    """Result of ``sandbox.commands.run`` (E2B's ``CommandResult``)."""
+    """Result of ``sandbox.commands.run`` (E2B's ``CommandResult``).
 
-    stderr: str
-    stdout: str
+    ``stdout`` and ``stderr`` are ``None`` for a command run with
+    ``retain_output=False``."""
+
+    stderr: Optional[str]
+    stdout: Optional[str]
     exit_code: int
     error: Optional[str]
 
@@ -327,8 +332,8 @@ class SandboxState(str, Enum):
 class SandboxInfo:
     """What ``get_info`` / ``list`` report about a sandbox (E2B's ``SandboxInfo``).
 
-    A local sandbox has no domain, no remote daemon and no volumes, so those
-    fields are ``None`` / empty.
+    A local sandbox has no domain, no remote daemon and no volumes, and is not
+    deleted for staying paused, so those fields are ``None`` / empty.
     """
 
     sandbox_id: str
@@ -346,6 +351,8 @@ class SandboxInfo:
     network: Optional[Any] = None
     lifecycle: Optional[Any] = None
     volume_mounts: List[Dict[str, str]] = field(default_factory=list)
+    envd_unresponsive_at_pause: Optional[bool] = None
+    paused_expires_at: Optional[datetime] = None
 
 
 @synalinks_export("synalinks.sandboxes.SandboxMetrics")
@@ -478,6 +485,17 @@ class TemplateException(SandboxException):
     """A sandbox template is invalid or incompatible."""
 
 
+@synalinks_export("synalinks.sandboxes.TemplateNotFoundException")
+class TemplateNotFoundException(TemplateException):
+    """No sandbox template has the given name."""
+
+
+@synalinks_export("synalinks.sandboxes.GuestUnresponsiveException")
+class GuestUnresponsiveException(SandboxException):
+    """A paused sandbox cannot resume with its memory (E2B's remote daemon was
+    unresponsive when it paused). A local sandbox never raises it."""
+
+
 @synalinks_export("synalinks.sandboxes.RateLimitException")
 class RateLimitException(SandboxException):
     """Too many requests."""
@@ -546,7 +564,8 @@ class CommandExitException(SandboxException, CommandResult):
     """
 
     def __str__(self) -> str:
-        return f"Command exited with code {self.exit_code} and error:\n{self.stderr}"
+        reason = self.error if self.stderr is None else self.stderr
+        return f"Command exited with code {self.exit_code} and error:\n{reason}"
 
 
 @synalinks_export(
@@ -664,6 +683,9 @@ class CommandHandle:
         cmd (str): The command line, for `Commands.list`.
         envs (dict): Its environment variables, for `Commands.list`.
         cwd (str): Its working directory, for `Commands.list`.
+        retain_output (bool): Keep the output on the handle and the result;
+            with ``False`` both are ``None`` there and only the callbacks
+            receive it.
     """
 
     def __init__(
@@ -678,6 +700,7 @@ class CommandHandle:
         cmd: str = "",
         envs: Optional[Dict[str, str]] = None,
         cwd: Optional[str] = None,
+        retain_output: bool = True,
     ):
         self.process_id = pid
         self.cmd = cmd
@@ -686,6 +709,7 @@ class CommandHandle:
         self.on_stdout = on_stdout
         self.on_stderr = on_stderr
         self.on_exit = on_exit
+        self.retain_output = retain_output
         self.connected = True
         self.stdin_chunks: List[bytes] = []
         self.stdin_closed = asyncio.Event()
@@ -702,7 +726,10 @@ class CommandHandle:
             if exit_code != 0:
                 error = stderr.strip().splitlines()[-1] if stderr.strip() else None
             self.result = CommandResult(
-                stderr=stderr, stdout=stdout, exit_code=exit_code, error=error
+                stderr=stderr if self.retain_output else None,
+                stdout=stdout if self.retain_output else None,
+                exit_code=exit_code,
+                error=error,
             )
             if self.connected:
                 for line in output_lines(stdout):
@@ -723,13 +750,19 @@ class CommandHandle:
         return self.process_id
 
     @property
-    def stdout(self) -> str:
-        """Everything the command printed to stdout (once it finished)."""
+    def stdout(self) -> Optional[str]:
+        """Everything the command printed to stdout (once it finished), or
+        ``None`` with ``retain_output=False``."""
+        if not self.retain_output:
+            return None
         return self.result.stdout if self.result else ""
 
     @property
-    def stderr(self) -> str:
-        """Everything the command printed to stderr (once it finished)."""
+    def stderr(self) -> Optional[str]:
+        """Everything the command printed to stderr (once it finished), or
+        ``None`` with ``retain_output=False``."""
+        if not self.retain_output:
+            return None
         return self.result.stderr if self.result else ""
 
     @property
@@ -1384,6 +1417,9 @@ class Commands:
         stdin: Optional[bool] = None,
         timeout: Optional[float] = 60,
         request_timeout: Optional[float] = None,
+        *,
+        retain_output: bool = True,
+        shell: Optional[Sequence[str]] = None,
     ):
         """Run the shell command ``cmd``.
 
@@ -1391,7 +1427,10 @@ class Commands:
         as in E2B a non-zero exit raises `CommandExitException` (which carries
         the result) and running past ``timeout`` seconds (``0``: no limit)
         raises `TimeoutException`. With ``background=True`` return a
-        `CommandHandle` at once.
+        `CommandHandle` at once. With ``retain_output=False`` the output only
+        goes to ``on_stdout`` / ``on_stderr``. ``shell`` runs ``cmd`` with
+        another program, given as the executable followed by its arguments,
+        e.g. ``["python3", "-c"]``.
         """
         raise NotImplementedError("This sandbox has no shell.")
 
@@ -1446,11 +1485,15 @@ class Commands:
         request_timeout: Optional[float] = None,
         on_stdout: Optional[Callable[[str], Any]] = None,
         on_stderr: Optional[Callable[[str], Any]] = None,
+        *,
+        retain_output: bool = True,
     ) -> CommandHandle:
-        """Reattach to the background command ``pid`` (new output callbacks)."""
+        """Reattach to the background command ``pid`` (new output callbacks and
+        ``retain_output``). Returns the command's one handle, updated."""
         handle = self.handle(pid)
         handle.on_stdout = on_stdout or handle.on_stdout
         handle.on_stderr = on_stderr or handle.on_stderr
+        handle.retain_output = retain_output
         handle.connected = True
         return handle
 
@@ -1652,6 +1695,10 @@ class Sandbox(SynalinksSaveable):
         lifecycle: Optional[Any] = None,
         volume_mounts: Optional[Dict[str, Any]] = None,
         logger: Optional[logging.Logger] = None,
+        idempotency_key: Optional[str] = None,
+        *,
+        cpu_count: Optional[int] = None,
+        memory_mb: Optional[int] = None,
         **opts,
     ) -> "Sandbox":
         """Create a sandbox (E2B's ``AsyncSandbox.create``).
@@ -1669,9 +1716,10 @@ class Sandbox(SynalinksSaveable):
           backend supports it (`network_options`). Secure by default: ``None``
           keeps the network cut, where E2B's default is open.
 
-        ``secure`` is always on locally. ``mcp``, ``iam``, ``lifecycle`` and
-        ``volume_mounts`` are E2B cloud features and raise
-        `NotSupportedException` when set. E2B's API parameters (``api_key``,
+        ``secure`` is always on locally, and ``idempotency_key`` has no effect:
+        no request is ever sent twice. ``mcp``, ``iam``, ``lifecycle``,
+        ``volume_mounts``, ``cpu_count`` and ``memory_mb`` are E2B cloud features
+        and raise `NotSupportedException` when set. E2B's API parameters (``api_key``,
         ``domain``, ...) are dropped; any other keyword argument goes to the
         backend's constructor, e.g. ``create(confine=False)``.
         """
@@ -1680,6 +1728,8 @@ class Sandbox(SynalinksSaveable):
             ("iam", iam),
             ("lifecycle", lifecycle),
             ("volume_mounts", volume_mounts),
+            ("cpu_count", cpu_count),
+            ("memory_mb", memory_mb),
         ):
             if value:
                 raise not_supported(f"create({feature}=...)")
@@ -1691,7 +1741,7 @@ class Sandbox(SynalinksSaveable):
         elif template in (None, cls.default_template, "code-interpreter", "base"):
             sandbox = cls(**kwargs)
         else:
-            raise TemplateException(
+            raise TemplateNotFoundException(
                 f"Template {template!r} is not available locally: use the default "
                 "template or the snapshot_id of a snapshot made in this process."
             )
@@ -1848,9 +1898,10 @@ class Sandbox(SynalinksSaveable):
         keep_memory: Optional[bool] = None,
         *,
         mode: Optional[Literal["full", "filesystem"]] = None,
+        strict: bool = False,
         **opts,
     ) -> bool:
-        return await cls.lookup(sandbox_id).pause(keep_memory, mode=mode)
+        return await cls.lookup(sandbox_id).pause(keep_memory, mode=mode, strict=strict)
 
     @class_method_variant("class_pause")
     async def pause(
@@ -1858,6 +1909,7 @@ class Sandbox(SynalinksSaveable):
         keep_memory: Optional[bool] = None,
         *,
         mode: Optional[Literal["full", "filesystem"]] = None,
+        strict: bool = False,
         **opts,
     ) -> bool:
         """Mark the sandbox paused (E2B's ``pause``); `connect` resumes it.
@@ -1865,14 +1917,27 @@ class Sandbox(SynalinksSaveable):
         A local sandbox holds no machine to suspend: its files and namespace
         simply stay as they are, so this records the state and stops a
         lifetime deadline, as a paused E2B sandbox does not time out.
-        ``keep_memory`` and ``mode`` are accepted for E2B compatibility and
-        have no effect.
+        ``keep_memory``, ``mode`` and ``strict`` are accepted for E2B
+        compatibility and have no effect.
         """
         if self.lifetime_timer is not None:
             self.lifetime_timer.cancel()
             self.lifetime_timer = None
         self.state = SandboxState.PAUSED
         return True
+
+    @classmethod
+    async def class_set_paused_retention(
+        cls, sandbox_id: str, paused_retention: Optional[int], **opts
+    ) -> None:
+        await cls.lookup(sandbox_id).set_paused_retention(paused_retention)
+
+    @class_method_variant("class_set_paused_retention")
+    async def set_paused_retention(self, paused_retention: Optional[int], **opts) -> None:
+        """How long E2B keeps a paused sandbox before deleting it. A local one is
+        never deleted for staying paused: ``None`` (no limit) is the only value."""
+        if paused_retention is not None:
+            raise not_supported("set_paused_retention")
 
     @classmethod
     async def class_beta_pause(
