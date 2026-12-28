@@ -1589,6 +1589,18 @@ class KnowledgeBaseTest(testing.TestCase):
         self.assertEqual(len(clone.entity_models), 1)
         self.assertEqual(len(clone.relation_models), 1)
 
+    async def test_from_config_ignores_wipe_on_start(self):
+        """A saved config cannot wipe the database it points at on load."""
+        kb = KnowledgeBase(uri=self.db_path, data_models=[Document])
+        await kb.update(Document(id="doc1", text="Hello World"))
+        config = kb.get_config()
+        del kb
+
+        config["wipe_on_start"] = True
+        clone = KnowledgeBase.from_config(config)
+
+        self.assertEqual(len(await clone.getall(table_name="Document")), 1)
+
     def test_knowledge_base_serialization(self):
         knowledge_base = KnowledgeBase(
             uri=self.db_path,
