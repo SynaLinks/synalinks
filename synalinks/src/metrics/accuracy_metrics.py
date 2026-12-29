@@ -11,7 +11,10 @@ from synalinks.src.metrics.metric import Metric
 from synalinks.src.metrics.metric import accumulate
 from synalinks.src.metrics.metric import align_leaves
 from synalinks.src.metrics.metric import apply_masks
+from synalinks.src.metrics.metrics_utils import SampleAverageState
+from synalinks.src.metrics.metrics_utils import accumulate_sample
 from synalinks.src.metrics.metrics_utils import aggregate_scores
+from synalinks.src.metrics.metrics_utils import sample_average_result
 from synalinks.src.utils import nlp_utils
 
 
@@ -65,6 +68,9 @@ class Accuracy(Metric):
             If `"weighted"`, compute the metric for each field,
             and return their mean weighted by support
             (the number of `y_true` tokens for each field).
+        sample_average (bool): Average scores over samples after applying
+            `average` within each sample (default). Set to `False` to pool
+            counts across samples before scoring.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -85,6 +91,7 @@ class Accuracy(Metric):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             name=name,
@@ -100,8 +107,11 @@ class Accuracy(Metric):
                 "[None, 'micro', 'macro', 'weighted']. "
                 f"Received: average={average}"
             )
+        if not isinstance(sample_average, bool):
+            raise ValueError("`sample_average` must be a boolean.")
+        self.sample_average = sample_average
         self.state = self.add_variable(
-            data_model=AccuracyState,
+            data_model=SampleAverageState if sample_average else AccuracyState,
             name="state_" + self.name,
         )
         self.average = average
@@ -139,6 +149,13 @@ class Accuracy(Metric):
             total.append(len(union_tokens))
             intermediate_weights.append(len(y_true_tokens))
 
+        self._accumulate(fields, correct, total, intermediate_weights)
+
+    def _accumulate(self, fields, correct, total, intermediate_weights):
+        if self.sample_average:
+            score = self._score(correct, total, intermediate_weights)
+            accumulate_sample(self.state, fields, score, self.average)
+            return
         accumulate(
             self.state,
             fields,
@@ -148,10 +165,19 @@ class Accuracy(Metric):
         )
 
     def result(self):
+        if self.sample_average:
+            return sample_average_result(self.state)
         if self.state.get("correct") is None and self.state.get("total") is None:
             return 0.0
-        correct = np.convert_to_tensor(self.state.get("correct"))
-        total = np.convert_to_tensor(self.state.get("total"))
+        return self._score(
+            self.state.get("correct"),
+            self.state.get("total"),
+            self.state.get("intermediate_weights"),
+        )
+
+    def _score(self, correct, total, intermediate_weights):
+        correct = np.convert_to_tensor(correct)
+        total = np.convert_to_tensor(total)
 
         # Keras/sklearn "micro": aggregate correct/total across all fields
         # first, *then* compute the ratio. Without this collapse, "micro"
@@ -161,9 +187,7 @@ class Accuracy(Metric):
             total = np.sum(total)
 
         score = np.divide_no_nan(correct, total)
-        return aggregate_scores(
-            score, self.average, self.axis, self.state.get("intermediate_weights")
-        )
+        return aggregate_scores(score, self.average, self.axis, intermediate_weights)
 
     def get_config(self):
         """Return the serializable config of the metric.
@@ -174,6 +198,7 @@ class Accuracy(Metric):
         config = {
             "name": self.name,
             "average": self.average,
+            "sample_average": self.sample_average,
         }
         base_config = super().get_config()
         return {**base_config, **config}
@@ -274,6 +299,7 @@ class BinaryAccuracy(Accuracy):
     ):
         super().__init__(
             average=average,
+            sample_average=False,
             name=name,
             in_mask=in_mask,
             out_mask=out_mask,
@@ -346,6 +372,7 @@ class BinaryAccuracy(Accuracy):
             "name": self.name,
         }
         base_config = super().get_config()
+        del base_config["sample_average"]
         return {**base_config, **config}
 
 
@@ -427,6 +454,9 @@ class CategoricalAccuracy(Accuracy):
         labels (list): (Optional) Explicit list of label names to track.
             When provided, accumulation is per-label across all batches and
             `result()` returns a `{label: score}` dict for `average=None`.
+        sample_average (bool): Without `labels`, average sample scores
+            (default) or pool counts (`False`). Two empty sets match in
+            sample mode. Explicit labels always use pooled counts.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -446,9 +476,11 @@ class CategoricalAccuracy(Accuracy):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average if labels is None else False,
             name=name,
             in_mask=in_mask,
             out_mask=out_mask,
@@ -473,6 +505,7 @@ class CategoricalAccuracy(Accuracy):
         if y_true is None:
             return
         y_true = tree.flatten(tree.map_structure(lambda x: x, y_true.get_json()))
+        predicted = y_pred is not None
         # A failed prediction (`y_pred is None`) scores as an empty one.
         y_pred = (
             []
@@ -500,19 +533,20 @@ class CategoricalAccuracy(Accuracy):
             # entry per call; per-label tracking requires `labels=...`.
             y_true_labels = [str(v) for v in y_true]
             y_pred_labels = [str(v) for v in y_pred]
+            if (
+                self.sample_average
+                and predicted
+                and not y_true_labels
+                and not y_pred_labels
+            ):
+                y_true_labels = y_pred_labels = [""]
             common_labels = set(y_true_labels) & set(y_pred_labels)
             union_labels = set(y_true_labels) | set(y_pred_labels)
             correct.append(len(common_labels))
             total.append(len(union_labels))
             intermediate_weights.append(len(y_true_labels))
 
-        accumulate(
-            self.state,
-            fields,
-            correct=correct,
-            total=total,
-            intermediate_weights=intermediate_weights,
-        )
+        self._accumulate(fields, correct, total, intermediate_weights)
 
     def result(self):
         res = super().result()

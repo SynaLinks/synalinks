@@ -534,16 +534,27 @@ class FailedPredictionFScoreTest(testing.TestCase):
         class Labels(DataModel):
             labels: list[str]
 
+        # Across samples, one perfect answer and one failed prediction
+        # average to 0.5. Pooled counts give precision 1 and recall 0.5.
         cases = [
-            (FBetaScore(average="micro"), Answer(answer="Paris")),
-            (BinaryFBetaScore(average="micro"), Flag(flag=True)),
-            (CategoricalFBetaScore(average="micro"), Labels(labels=["a"])),
+            (FBetaScore(average="micro"), Answer(answer="Paris"), 0.5),
+            (CategoricalFBetaScore(average="micro"), Labels(labels=["a"]), 0.5),
+            (BinaryFBetaScore(average="micro"), Flag(flag=True), 2 / 3),
+            (
+                FBetaScore(average="micro", sample_average=False),
+                Answer(answer="Paris"),
+                2 / 3,
+            ),
+            (
+                CategoricalFBetaScore(average="micro", sample_average=False),
+                Labels(labels=["a"]),
+                2 / 3,
+            ),
         ]
-        for metric, gold in cases:
+        for metric, gold, expected in cases:
             await metric.update_state(gold, gold)
             await metric.update_state(gold, None)
-            # precision 1.0, recall 0.5
-            self.assertAlmostEqual(metric.result(), 2 / 3, delta=1e-3)
+            self.assertAlmostEqual(metric.result(), expected, delta=1e-3)
 
 
 class ShortAnswerFScoreTest(testing.TestCase):
