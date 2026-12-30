@@ -1,9 +1,14 @@
 # License Apache 2.0: (c) 2025-2026 Yoan Sallami (Synalinks Team)
 
+from typing import List
+from typing import Optional
+
 from synalinks.src import tree
+from synalinks.src.backend import DataModel
 from synalinks.src.backend.common import numpy as np
 from synalinks.src.backend.common.op_scope import read_phase_wall_clock_s
 from synalinks.src.metrics.metric import Metric
+from synalinks.src.metrics.metric import accumulate
 
 
 def _reward_holders(reward, holders, seen):
@@ -87,6 +92,27 @@ def aggregate_scores(score, average, axis, intermediate_weights=None):
     if score_arr.size == 1:
         return float(score_arr.item())
     return [float(v) for v in score_arr.tolist()]
+
+
+class SampleAverageState(DataModel):
+    fields: Optional[List[str]] = None
+    score_sum: Optional[List[float]] = None
+    count: Optional[List[float]] = None
+
+
+def accumulate_sample(state, fields, score, average):
+    """Keep one running mean per observed path, or one after field reduction."""
+    if average is not None:
+        fields = ["score"]
+    scores = score if isinstance(score, list) else [score]
+    accumulate(state, fields, score_sum=scores, count=[1] * len(fields))
+
+
+def sample_average_result(state):
+    if state.get("count") is None:
+        return 0.0
+    means = np.divide_no_nan(state.get("score_sum"), state.get("count"))
+    return aggregate_scores(means, average=None, axis=0)
 
 
 def collect_models(program, model_types, attrs):

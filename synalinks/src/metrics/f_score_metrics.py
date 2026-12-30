@@ -14,7 +14,10 @@ from synalinks.src.metrics.metric import Metric
 from synalinks.src.metrics.metric import accumulate
 from synalinks.src.metrics.metric import align_leaves
 from synalinks.src.metrics.metric import apply_masks
+from synalinks.src.metrics.metrics_utils import SampleAverageState
+from synalinks.src.metrics.metrics_utils import accumulate_sample
 from synalinks.src.metrics.metrics_utils import aggregate_scores
+from synalinks.src.metrics.metrics_utils import sample_average_result
 from synalinks.src.utils import nlp_utils
 
 
@@ -76,6 +79,9 @@ class FBetaScore(Metric):
         beta (float): Determines the weight of given to recall
             in the harmonic mean between precision and recall (see pseudocode
             equation above). Defaults to `1`.
+        sample_average (bool): Average scores over samples after applying
+            `average` within each sample (default). Set to `False` to pool
+            counts across samples before scoring.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -97,6 +103,7 @@ class FBetaScore(Metric):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             name=name,
@@ -119,8 +126,11 @@ class FBetaScore(Metric):
                 "It should be a Python float. "
                 f"Received: beta={beta} of type '{type(beta)}'"
             )
+        if not isinstance(sample_average, bool):
+            raise ValueError("`sample_average` must be a boolean.")
+        self.sample_average = sample_average
         self.state = self.add_variable(
-            data_model=FBetaState,
+            data_model=SampleAverageState if sample_average else FBetaState,
             name="state_" + self.name,
         )
         self.average = average
@@ -166,6 +176,24 @@ class FBetaScore(Metric):
             false_negatives.append(len(y_true_tokens) - num_common)
             intermediate_weights.append(len(y_true_tokens))
 
+        self._accumulate(
+            fields, true_positives, false_positives, false_negatives, intermediate_weights
+        )
+
+    def _accumulate(
+        self,
+        fields,
+        true_positives,
+        false_positives,
+        false_negatives,
+        intermediate_weights,
+    ):
+        if self.sample_average:
+            score = self._score(
+                true_positives, false_positives, false_negatives, intermediate_weights
+            )
+            accumulate_sample(self.state, fields, score, self.average)
+            return
         accumulate(
             self.state,
             fields,
@@ -176,15 +204,25 @@ class FBetaScore(Metric):
         )
 
     def result(self):
+        if self.sample_average:
+            return sample_average_result(self.state)
         if (
             self.state.get("true_positives") is None
             and self.state.get("false_positives") is None
             and self.state.get("false_negatives") is None
         ):
             return 0.0
-        tp = np.convert_to_tensor(self.state.get("true_positives"))
-        fp = np.convert_to_tensor(self.state.get("false_positives"))
-        fn = np.convert_to_tensor(self.state.get("false_negatives"))
+        return self._score(
+            self.state.get("true_positives"),
+            self.state.get("false_positives"),
+            self.state.get("false_negatives"),
+            self.state.get("intermediate_weights"),
+        )
+
+    def _score(self, tp, fp, fn, intermediate_weights):
+        tp = np.convert_to_tensor(tp)
+        fp = np.convert_to_tensor(fp)
+        fn = np.convert_to_tensor(fn)
 
         # Keras/sklearn "micro": aggregate TP/FP/FN across all fields first,
         # *then* compute precision/recall. Without this collapse, "micro"
@@ -208,9 +246,7 @@ class FBetaScore(Metric):
             mean = np.divide_no_nan(mul_value, add_value)
             score = mean * (1 + (self.beta**2))
 
-        return aggregate_scores(
-            score, self.average, self.axis, self.state.get("intermediate_weights")
-        )
+        return aggregate_scores(score, self.average, self.axis, intermediate_weights)
 
     def get_config(self):
         """Return the serializable config of the metric.
@@ -221,6 +257,7 @@ class FBetaScore(Metric):
         config = {
             "name": self.name,
             "average": self.average,
+            "sample_average": self.sample_average,
             "beta": self.beta,
         }
         base_config = super().get_config()
@@ -274,6 +311,9 @@ class F1Score(FBetaScore):
             (the number of true instances for each label).
             This alters `"macro"` to account for label imbalance.
             It can result in an score that is not between precision and recall.
+        sample_average (bool): Average scores over samples after applying
+            `average` within each sample (default). Set to `False` to pool
+            counts across samples before scoring.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -292,9 +332,11 @@ class F1Score(FBetaScore):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average,
             beta=1.0,
             name=name,
             in_mask=in_mask,
@@ -422,6 +464,7 @@ class BinaryFBetaScore(FBetaScore):
     ):
         super().__init__(
             average=average,
+            sample_average=False,
             beta=beta,
             name=name,
             in_mask=in_mask,
@@ -499,6 +542,7 @@ class BinaryFBetaScore(FBetaScore):
             "name": self.name,
         }
         base_config = super().get_config()
+        del base_config["sample_average"]
         return {**base_config, **config}
 
 
@@ -686,6 +730,9 @@ class CategoricalFBetaScore(FBetaScore):
         labels (list): (Optional) Explicit list of label names to track.
             When provided, accumulation is per-label across all batches and
             `result()` returns a `{label: score}` dict for `average=None`.
+        sample_average (bool): Without `labels`, average sample scores
+            (default) or pool counts (`False`). Two empty sets match in
+            sample mode. Explicit labels always use pooled counts.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -706,9 +753,11 @@ class CategoricalFBetaScore(FBetaScore):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average if labels is None else False,
             beta=beta,
             name=name,
             in_mask=in_mask,
@@ -734,6 +783,7 @@ class CategoricalFBetaScore(FBetaScore):
         if y_true is None:
             return
         y_true = tree.flatten(tree.map_structure(lambda x: x, y_true.get_json()))
+        predicted = y_pred is not None
         # A failed prediction (`y_pred is None`) scores as an empty one.
         y_pred = (
             []
@@ -764,19 +814,21 @@ class CategoricalFBetaScore(FBetaScore):
             # requires `labels=...`.
             y_true_labels = [str(v) for v in y_true]
             y_pred_labels = [str(v) for v in y_pred]
+            if (
+                self.sample_average
+                and predicted
+                and not y_true_labels
+                and not y_pred_labels
+            ):
+                y_true_labels = y_pred_labels = [""]
             common_labels = set(y_true_labels) & set(y_pred_labels)
             true_positives.append(len(common_labels))
             false_positives.append(len(set(y_pred_labels)) - len(common_labels))
             false_negatives.append(len(set(y_true_labels)) - len(common_labels))
             intermediate_weights.append(len(y_true_labels))
 
-        accumulate(
-            self.state,
-            fields,
-            true_positives=true_positives,
-            false_positives=false_positives,
-            false_negatives=false_negatives,
-            intermediate_weights=intermediate_weights,
+        self._accumulate(
+            fields, true_positives, false_positives, false_negatives, intermediate_weights
         )
 
     def result(self):
@@ -871,6 +923,9 @@ class CategoricalF1Score(CategoricalFBetaScore):
         labels (list): (Optional) Explicit list of label names to track.
             When provided, accumulation is per-label across all batches and
             `result()` returns a `{label: score}` dict for `average=None`.
+        sample_average (bool): Without `labels`, average sample scores
+            (default) or pool counts (`False`). Two empty sets match in
+            sample mode. Explicit labels always use pooled counts.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -890,9 +945,11 @@ class CategoricalF1Score(CategoricalFBetaScore):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average,
             beta=1.0,
             labels=labels,
             name=name,

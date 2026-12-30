@@ -35,6 +35,9 @@ class Precision(FBetaScore):
     Args:
         average (str): Type of averaging across per-field results.
             One of `None`, `"micro"`, `"macro"`, `"weighted"`.
+        sample_average (bool): Average scores over samples after applying
+            `average` within each sample (default). Set to `False` to pool
+            counts across samples before scoring.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -53,9 +56,11 @@ class Precision(FBetaScore):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average,
             beta=1.0,
             name=name,
             in_mask=in_mask,
@@ -99,6 +104,9 @@ class Recall(FBetaScore):
     Args:
         average (str): Type of averaging across per-field results.
             One of `None`, `"micro"`, `"macro"`, `"weighted"`.
+        sample_average (bool): Average scores over samples after applying
+            `average` within each sample (default). Set to `False` to pool
+            counts across samples before scoring.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep to compute the metric.
         out_mask (list): (Optional) list of keys to remove to compute the metric.
@@ -117,9 +125,11 @@ class Recall(FBetaScore):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average,
             beta=1.0,
             name=name,
             in_mask=in_mask,
@@ -277,6 +287,9 @@ class CategoricalPrecision(CategoricalFBetaScore):
     Args:
         average (str): One of `None`, `"micro"`, `"macro"`, `"weighted"`.
         labels (list): (Optional) Explicit list of label names to track.
+        sample_average (bool): Without `labels`, average sample scores
+            (default) or pool counts (`False`). Two empty sets match in
+            sample mode. Explicit labels always use pooled counts.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep.
         out_mask (list): (Optional) list of keys to remove.
@@ -294,9 +307,11 @@ class CategoricalPrecision(CategoricalFBetaScore):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average,
             beta=1.0,
             labels=labels,
             name=name,
@@ -336,6 +351,9 @@ class CategoricalRecall(CategoricalFBetaScore):
     Args:
         average (str): One of `None`, `"micro"`, `"macro"`, `"weighted"`.
         labels (list): (Optional) Explicit list of label names to track.
+        sample_average (bool): Without `labels`, average sample scores
+            (default) or pool counts (`False`). Two empty sets match in
+            sample mode. Explicit labels always use pooled counts.
         name (str): (Optional) string name of the metric instance.
         in_mask (list): (Optional) list of keys to keep.
         out_mask (list): (Optional) list of keys to remove.
@@ -353,9 +371,11 @@ class CategoricalRecall(CategoricalFBetaScore):
         out_mask=None,
         in_mask_pattern=None,
         out_mask_pattern=None,
+        sample_average=True,
     ):
         super().__init__(
             average=average,
+            sample_average=sample_average,
             beta=1.0,
             labels=labels,
             name=name,
